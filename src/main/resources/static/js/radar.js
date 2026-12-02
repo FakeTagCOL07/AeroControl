@@ -6,8 +6,9 @@
 
   var map = L.map('radar', { zoomControl: true, worldCopyJump: false }).setView([5.2, -74.5], 6);
   window.acRadar = map;
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-    attribution: '&copy; OpenStreetMap &copy; CARTO', subdomains: 'abcd', maxZoom: 12
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '&copy; OpenStreetMap contributors',
+  maxZoom: 19
   }).addTo(map);
 
   var capaAp = L.layerGroup().addTo(map), capaRutas = L.layerGroup().addTo(map), capaAviones = L.layerGroup().addTo(map);
