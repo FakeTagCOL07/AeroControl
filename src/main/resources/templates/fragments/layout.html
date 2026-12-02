@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<th:block th:fragment="head(titulo)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${titulo} + ' · AeroControl'">AeroControl</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link th:href="@{/css/aero.css}" rel="stylesheet">
+</th:block>
+
+<aside th:fragment="sidebar" class="aero-sidebar">
+    <div class="aero-brand"><i class="bi bi-airplane-engines"></i><span>AeroControl<small>Aero-operaciones</small></span></div>
+    <nav class="nav flex-column aero-nav">
+        <a class="nav-link" th:classappend="${rutaActual == '/dashboard'} ? 'active'" th:href="@{/dashboard}">
+            <i class="bi bi-speedometer2"></i>Panel principal
+        </a>
+        <a class="nav-link" th:classappend="${#strings.startsWith(rutaActual, '/notificaciones')} ? 'active'" th:href="@{/notificaciones}"
+           th:with="pendientes=${noLeidas.get()}">
+            <i class="bi bi-bell"></i>Notificaciones
+            <span class="badge text-bg-danger ms-auto" th:if="${pendientes > 0}" th:text="${pendientes}">0</span>
+        </a>
+
+        <a class="nav-link" th:classappend="${#strings.startsWith(rutaActual, '/seguimiento')} ? 'active'" th:href="@{/seguimiento}">
+            <i class="bi bi-geo-alt"></i>Seguimiento de vuelos
+        </a>
+
+        <a class="nav-link" th:classappend="${#strings.startsWith(rutaActual, '/clima')} ? 'active'" th:href="@{/clima}">
+            <i class="bi bi-cloud-sun"></i>Centro meteorológico
+        </a>
+
+        <th:block th:if="${sesion.rol.name() == 'ADMINISTRADOR'}">
+            <div class="nav-section">Administración</div>
+            <a class="nav-link" th:classappend="${#strings.startsWith(rutaActual, '/admin/usuarios')} ? 'active'" th:href="@{/admin/usuarios}">
+                <i class="bi bi-people"></i>Usuarios y roles
+            </a>
+            <a class="nav-link" th:classappend="${#strings.startsWith(rutaActual, '/admin/auditoria')} ? 'active'" th:href="@{/admin/auditoria}">
+                <i class="bi bi-journal-text"></i>Auditoría
+            </a>
+        </th:block>
+
+        <th:block th:if="${sesion.rol.name() == 'PLANIFICADOR_RUTAS'}">
+            <div class="nav-section">Planificación</div>
+            <a class="nav-link" th:classappend="${#strings.startsWith(rutaActual, '/planificador')} ? 'active'" th:href="@{/planificador/vuelos}">
+                <i class="bi bi-calendar2-week"></i>Itinerarios
+            </a>
+        </th:block>
+
+        <th:block th:if="${sesion.rol.name() == 'GESTOR_LICENCIAS'}">
+            <div class="nav-section">Recursos humanos</div>
+            <a class="nav-link" th:classappend="${#strings.startsWith(rutaActual, '/licencias')} ? 'active'" th:href="@{/licencias/tripulantes}">
+                <i class="bi bi-shield-check"></i>Licencias y horas
+            </a>
+        </th:block>
+
+        <th:block th:if="${sesion.rol.name() == 'DESPACHADOR'}">
+            <div class="nav-section">Despacho</div>
+            <a class="nav-link" th:classappend="${#strings.startsWith(rutaActual, '/despacho')} ? 'active'" th:href="@{/despacho/vuelos}">
+                <i class="bi bi-cloud-sun"></i>Clima y check-in
+            </a>
+        </th:block>
+
+        <th:block th:if="${sesion.rol.name() == 'PILOTO'}">
+            <div class="nav-section">Mi operación</div>
+            <a class="nav-link" th:classappend="${#strings.startsWith(rutaActual, '/piloto')} ? 'active'" th:href="@{/piloto/itinerario}">
+                <i class="bi bi-airplane"></i>Mis itinerarios
+            </a>
+        </th:block>
+        <div class="nav-section">Mi cuenta</div>
+        <a class="nav-link" th:classappend="${#strings.startsWith(rutaActual, '/perfil')} ? 'active'" th:href="@{/perfil}">
+            <i class="bi bi-person-badge"></i>Mi perfil
+        </a>
+        <a class="nav-link" th:href="@{/}"><i class="bi bi-house-door"></i>Sitio público</a>
+    </nav>
+    <div class="sidebar-foot"><span class="live"></span>Sistema operativo<br>Horas UTC y locales sincronizadas</div>
+</aside>
+
+<header th:fragment="topbar" class="aero-topbar">
+    <div class="d-flex align-items-center gap-2">
+        <button type="button" id="nav-toggle" aria-label="Menú"><i class="bi bi-list fs-4"></i></button>
+        <div class="clock-pill"><i class="bi bi-clock text-primary"></i><span id="utc-clock" class="utc-clock">--:--:-- UTC</span></div>
+    </div>
+    <div class="d-flex align-items-center gap-3">
+        <a th:href="@{/perfil}" class="avatar text-decoration-none" title="Mi perfil" th:text="${#strings.toUpperCase(#strings.substring(sesion.nombre, 0, 1))}">U</a>
+        <div class="text-end lh-sm d-none d-sm-block">
+            <div class="fw-semibold" th:text="${sesion.nombre}">Usuario</div>
+            <span class="badge rounded-pill text-bg-primary" th:text="${sesion.rol.etiqueta}">Rol</span>
+        </div>
+        <form th:action="@{/logout}" method="post" class="m-0">
+            <button type="submit" class="btn btn-outline-secondary btn-sm"><i class="bi bi-box-arrow-right me-1"></i>Salir</button>
+        </form>
+    </div>
+</header>
+
+<th:block th:fragment="chartjs">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</th:block>
+<th:block th:fragment="leaflet-css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+</th:block>
+<th:block th:fragment="leaflet-js">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</th:block>
+
+<th:block th:fragment="scripts">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script th:src="@{/js/aero.js}"></script>
+</th:block>
+
+</body>
+</html>

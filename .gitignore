@@ -1,0 +1,9 @@
+target/
+.classpath
+.project
+.settings/
+
+# Variables y secretos locales
+.env
+.env.*
+!.env.example

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:replace="~{fragments/layout :: head('Mis itinerarios')}"></th:block>
+</head>
+<body>
+<div class="aero-shell">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+
+    <main class="aero-main">
+        <header th:replace="~{fragments/layout :: topbar}"></header>
+
+        <div class="aero-content">
+            <div class="mb-4">
+                <h1 class="h3 fw-bold mb-1">Mis itinerarios</h1>
+                <p class="text-secondary mb-0">Horas en UTC y en la hora local del aeropuerto. Un vuelo está confirmado cuando el despachador lo aprueba.</p>
+            </div>
+
+            <!-- Confirmados -->
+            <div class="aero-card mb-4">
+                <div class="p-3 border-bottom"><h2 class="h6 fw-bold mb-0"><i class="bi bi-check-circle me-2 text-success"></i>Confirmados</h2></div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light"><tr><th>Vuelo</th><th>Ruta</th><th>Cargo</th><th>Salida</th><th>Llegada</th></tr></thead>
+                        <tbody>
+                            <tr th:each="i : ${confirmados}">
+                                <td class="fw-semibold" th:text="${i.vuelo.codigo}">AC123</td>
+                                <td class="text-nowrap">
+                                    <span th:text="${i.vuelo.vuelo.origen.codigo}">BGA</span><i class="bi bi-arrow-right mx-1 text-secondary"></i><span th:text="${i.vuelo.vuelo.destino.codigo}">BOG</span>
+                                    <div class="small text-secondary" th:text="${i.vuelo.vuelo.origen.ciudad + ' → ' + i.vuelo.vuelo.destino.ciudad}">Ciudades</div>
+                                </td>
+                                <td th:text="${i.cargo.name().replace('_', ' ')}">CAPITAN</td>
+                                <td class="text-nowrap">
+                                    <div class="fw-semibold"><span th:text="${#temporals.format(i.vuelo.salidaUtc, 'dd/MM/yyyy HH:mm')}">UTC</span> <span class="small text-secondary">UTC</span></div>
+                                    <div class="small text-secondary"><span th:text="${#temporals.format(i.vuelo.salidaLocal, 'dd/MM/yyyy HH:mm')}">local</span> local <span th:text="'(' + ${i.vuelo.offsetOrigen} + ')'">(UTC-05:00)</span></div>
+                                </td>
+                                <td class="text-nowrap">
+                                    <div class="fw-semibold"><span th:text="${#temporals.format(i.vuelo.llegadaUtc, 'dd/MM/yyyy HH:mm')}">UTC</span> <span class="small text-secondary">UTC</span></div>
+                                    <div class="small text-secondary"><span th:text="${#temporals.format(i.vuelo.llegadaLocal, 'dd/MM/yyyy HH:mm')}">local</span> local <span th:text="'(' + ${i.vuelo.offsetDestino} + ')'">(UTC-05:00)</span></div>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(confirmados)}"><td colspan="5" class="text-center text-secondary py-4">Todavía no tienes vuelos confirmados.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Pendientes -->
+            <div class="aero-card mb-4">
+                <div class="p-3 border-bottom"><h2 class="h6 fw-bold mb-0"><i class="bi bi-hourglass-split me-2 text-warning"></i>Asignados, pendientes de aprobación</h2></div>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead class="table-light"><tr><th>Vuelo</th><th>Ruta</th><th>Cargo</th><th>Salida (UTC)</th><th>Estado</th></tr></thead>
+                        <tbody>
+                            <tr th:each="i : ${pendientes}">
+                                <td class="fw-semibold" th:text="${i.vuelo.codigo}">AC123</td>
+                                <td class="text-nowrap"><span th:text="${i.vuelo.vuelo.origen.codigo}">BGA</span><i class="bi bi-arrow-right mx-1 text-secondary"></i><span th:text="${i.vuelo.vuelo.destino.codigo}">BOG</span></td>
+                                <td th:text="${i.cargo.name().replace('_', ' ')}">CAPITAN</td>
+                                <td class="text-nowrap" th:text="${#temporals.format(i.vuelo.salidaUtc, 'dd/MM/yyyy HH:mm')}">UTC</td>
+                                <td><span class="badge" th:classappend="${i.vuelo.estado.name() == 'BLOQUEADO_CLIMA'} ? 'text-bg-danger' : (${i.vuelo.estado.name() == 'EN_VALIDACION'} ? 'text-bg-warning' : 'text-bg-primary')"
+                                          th:text="${i.vuelo.estado.name().replace('_', ' ')}">PROGRAMADO</span></td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(pendientes)}"><td colspan="5" class="text-center text-secondary py-3">Sin vuelos pendientes.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Cancelados -->
+            <div class="aero-card" th:unless="${#lists.isEmpty(cancelados)}">
+                <div class="p-3 border-bottom"><h2 class="h6 fw-bold mb-0"><i class="bi bi-x-circle me-2 text-secondary"></i>Cancelados</h2></div>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <tbody>
+                            <tr th:each="i : ${cancelados}">
+                                <td class="fw-semibold" th:text="${i.vuelo.codigo}">AC123</td>
+                                <td><span th:text="${i.vuelo.vuelo.origen.codigo}">BGA</span><i class="bi bi-arrow-right mx-1 text-secondary"></i><span th:text="${i.vuelo.vuelo.destino.codigo}">BOG</span></td>
+                                <td class="text-nowrap" th:text="${#temporals.format(i.vuelo.salidaUtc, 'dd/MM/yyyy HH:mm')} + ' UTC'">UTC</td>
+                                <td><span class="badge text-bg-secondary">CANCELADO</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

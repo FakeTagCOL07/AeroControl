@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:replace="~{fragments/layout :: head('Perfil profesional')}"></th:block>
+</head>
+<body>
+<div class="aero-shell">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <main class="aero-main">
+        <header th:replace="~{fragments/layout :: topbar}"></header>
+        <div class="aero-content">
+            <div th:if="${ok}" class="alert alert-success" th:text="${ok}"></div>
+            <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+            <div class="profile-hero mb-4">
+                <img th:if="${u.fotoUrl != null}" th:src="${u.fotoUrl}" alt="Fotografía" class="profile-photo" referrerpolicy="no-referrer">
+                <div th:if="${u.fotoUrl == null}" class="profile-photo" th:text="${#strings.toUpperCase(#strings.substring(u.nombre, 0, 1))}">U</div>
+                <div class="flex-grow-1">
+                    <h1 class="h2 fw-bold mb-1" th:text="${u.nombre}">Nombre</h1>
+                    <div class="opacity-75 mb-2">
+                        <span th:text="${u.rol.etiqueta}">Rol</span>
+                        <span th:if="${cargo != null}" th:text="' · ' + ${cargo.name().replace('_', ' ')}"></span>
+                    </div>
+                    <span class="auth-chip" th:if="${resumen != null}" th:classappend="${resumen.apto} ? 'ok' : 'no'">
+                        <i class="bi" th:classappend="${resumen.apto} ? 'bi-patch-check-fill' : 'bi-x-octagon-fill'"></i>
+                        <span th:text="${resumen.apto} ? 'Autorizado para volar' : 'No autorizado para volar'">estado</span>
+                    </span>
+                    <span class="auth-chip" th:unless="${resumen != null}" th:classappend="${u.activo} ? 'ok' : 'no'">
+                        <i class="bi bi-person-check-fill"></i><span th:text="${u.activo} ? 'Cuenta activa' : 'Cuenta desactivada'">estado</span>
+                    </span>
+                </div>
+                <div class="d-flex gap-3 text-center" th:if="${resumen != null}">
+                    <div><div class="h3 fw-bold mb-0" th:text="${#numbers.formatDecimal(horasTotales, 1, 1)}">0</div><div class="small opacity-75">horas totales</div></div>
+                    <div><div class="h3 fw-bold mb-0" th:text="${realizados}">0</div><div class="small opacity-75">vuelos realizados</div></div>
+                </div>
+            </div>
+
+            <div class="row g-3 mb-4">
+                <div class="col-lg-4">
+                    <div class="aero-card h-100">
+                        <div class="chart-head"><div><h2>Datos personales</h2></div></div>
+                        <div class="p-3">
+                            <div class="info-row"><span>Documento</span><span th:text="${u.documento != null} ? ${u.documento} : '—'">—</span></div>
+                            <div class="info-row"><span>Correo</span><span th:text="${u.email}">correo</span></div>
+                            <div class="info-row"><span>Teléfono</span><span th:text="${u.telefono != null} ? ${u.telefono} : '—'">—</span></div>
+                            <div class="info-row"><span>Perfil</span><span th:text="${u.rol.etiqueta}">rol</span></div>
+                            <div class="info-row"><span>Miembro desde</span><span th:text="${#temporals.format(u.fechaCreacion, 'dd/MM/yyyy')}">fecha</span></div>
+                        </div>
+                        <form class="p-3 pt-0" th:if="${propio}" th:action="@{/perfil/foto}" method="post">
+                            <label class="form-label small mb-1">Fotografía (enlace https)</label>
+                            <div class="input-group input-group-sm">
+                                <input type="url" name="url" class="form-control" maxlength="300" placeholder="https://..." th:value="${u.fotoUrl}">
+                                <button class="btn btn-outline-primary">Guardar</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="col-lg-8" th:if="${resumen != null}">
+                    <div class="aero-card mb-3">
+                        <div class="chart-head"><div><h2>Licencias y autorización</h2></div></div>
+                        <div class="table-responsive">
+                            <table class="table align-middle mb-0">
+                                <thead class="table-light"><tr><th>Tipo</th><th>Número</th><th>Vence</th><th>Estado</th></tr></thead>
+                                <tbody>
+                                    <tr th:each="l : ${licencias}">
+                                        <td th:text="${l.licencia.tipo.name()}">MEDICA</td>
+                                        <td th:text="${l.licencia.numero}">N°</td>
+                                        <td th:text="${#temporals.format(l.licencia.fechaVencimiento, 'dd/MM/yyyy')}">fecha</td>
+                                        <td><span class="sem-dot me-1" th:classappend="${l.estado.name() == 'VIGENTE'} ? 'ok' : (${l.estado.name() == 'POR_VENCER'} ? 'warn' : (${l.estado.name() == 'VENCIDA'} ? 'bad' : 'off'))"></span><span th:text="${l.estado.etiqueta}">estado</span></td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(licencias)}"><td colspan="4" class="text-center text-secondary py-3">Sin licencias registradas.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="aero-card h-100">
+                                <div class="chart-head"><div><h2>Horas acumuladas</h2></div></div>
+                                <div class="p-3">
+                                    <div class="d-flex justify-content-between small fw-semibold"><span>28 días</span><span th:text="${#numbers.formatDecimal(resumen.horas28, 1, 1)} + ' / ' + ${#numbers.formatDecimal(resumen.limite28, 1, 0)} + ' h'">0</span></div>
+                                    <div class="mini-bar mb-3"><span th:style="'width:' + ${resumen.porcentaje28} + '%;background:' + (${resumen.porcentaje28} >= 100 ? '#dc2626' : (${resumen.porcentaje28} >= 85 ? '#f59e0b' : '#1769e0'))"></span></div>
+                                    <div class="d-flex justify-content-between small fw-semibold"><span>365 días</span><span th:text="${#numbers.formatDecimal(resumen.horas365, 1, 1)} + ' / ' + ${#numbers.formatDecimal(resumen.limite365, 1, 0)} + ' h'">0</span></div>
+                                    <div class="mini-bar mb-3"><span th:style="'width:' + ${resumen.porcentaje365} + '%;background:#0ea5e9'"></span></div>
+                                    <div class="small text-secondary" th:each="h : ${horasRecientes}"><i class="bi bi-dot"></i><span th:text="${#temporals.format(h.fecha, 'dd/MM/yyyy')} + ' · ' + ${h.horas} + ' h'">fecha</span></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="aero-card h-100">
+                                <div class="chart-head"><div><h2>Próximos vuelos</h2></div></div>
+                                <div th:if="${#lists.isEmpty(proximos)}" class="alert-empty">Sin vuelos próximos.</div>
+                                <div class="alert-item info" th:each="i : ${proximos}">
+                                    <div class="ic"><i class="bi bi-airplane"></i></div>
+                                    <div><div class="t" th:text="${i.vuelo.codigo + ' · ' + i.vuelo.vuelo.origen.codigo + ' → ' + i.vuelo.vuelo.destino.codigo}">AC1</div>
+                                    <div class="d" th:text="${#temporals.format(i.vuelo.salidaUtc, 'dd/MM HH:mm')} + ' UTC'">fecha</div></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-8" th:if="${resumen == null}">
+                    <div class="aero-card h-100"><div class="alert-empty py-5"><i class="bi bi-person-badge text-primary"></i>Este perfil no es de tripulante, por eso no tiene licencias ni horas de vuelo.</div></div>
+                </div>
+            </div>
+
+            <div class="aero-card" th:if="${propio}">
+                <div class="chart-head"><div><h2>Cambiar contraseña</h2><div class="sub">Mínimo 8 caracteres, con al menos una letra y un número</div></div></div>
+                <form class="p-3 row g-3" th:action="@{/perfil/password}" method="post">
+                    <div class="col-md-4"><label class="form-label small mb-1">Contraseña actual</label><input type="password" name="actual" class="form-control" required autocomplete="current-password"></div>
+                    <div class="col-md-4"><label class="form-label small mb-1">Nueva contraseña</label><input type="password" name="nueva" class="form-control" required minlength="8" maxlength="60" autocomplete="new-password"></div>
+                    <div class="col-md-4"><label class="form-label small mb-1">Confirmar nueva</label><input type="password" name="confirmacion" class="form-control" required minlength="8" maxlength="60" autocomplete="new-password"></div>
+                    <div class="col-12"><button class="btn btn-primary"><i class="bi bi-key me-1"></i>Actualizar contraseña</button></div>
+                </form>
+            </div>
+        </div>
+    </main>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

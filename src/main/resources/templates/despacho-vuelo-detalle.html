@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:replace="~{fragments/layout :: head('Despacho del vuelo')}"></th:block>
+</head>
+<body>
+<div class="aero-shell">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+
+    <main class="aero-main">
+        <header th:replace="~{fragments/layout :: topbar}"></header>
+
+        <div class="aero-content">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+                <div>
+                    <h1 class="h3 fw-bold mb-1">
+                        Vuelo <span th:text="${vuelo.codigo}">AC123</span>
+                        <span class="badge fs-6 align-middle"
+                              th:classappend="${vuelo.estado.name() == 'APROBADO'} ? 'text-bg-success' :
+                                              (${vuelo.estado.name() == 'CANCELADO'} ? 'text-bg-secondary' :
+                                              (${vuelo.estado.name() == 'BLOQUEADO_CLIMA'} ? 'text-bg-danger' :
+                                              (${vuelo.estado.name() == 'EN_VALIDACION'} ? 'text-bg-warning' : 'text-bg-primary')))"
+                              th:text="${vuelo.estado.name().replace('_', ' ')}">EN VALIDACION</span>
+                    </h1>
+                    <p class="text-secondary mb-0">
+                        <span th:text="${vuelo.vuelo.origen.codigo + ' · ' + vuelo.vuelo.origen.ciudad}">BGA</span>
+                        <i class="bi bi-arrow-right mx-1"></i>
+                        <span th:text="${vuelo.vuelo.destino.codigo + ' · ' + vuelo.vuelo.destino.ciudad}">BOG</span>
+                    </p>
+                </div>
+                <a th:href="@{/despacho/vuelos}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-2"></i>Volver a vuelos</a>
+            </div>
+
+            <div class="aero-card p-3 mb-4">
+                <div class="row g-3 small">
+                    <div class="col-md-6">
+                        <div class="text-secondary">Salida</div>
+                        <div class="fw-semibold"><span th:text="${#temporals.format(vuelo.salidaUtc, 'dd/MM/yyyy HH:mm')}">UTC</span> UTC
+                            · <span th:text="${#temporals.format(vuelo.salidaLocal, 'dd/MM/yyyy HH:mm')}">local</span>
+                            local <span th:text="'(' + ${vuelo.offsetOrigen} + ')'">(UTC-05:00)</span></div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="text-secondary">Llegada</div>
+                        <div class="fw-semibold"><span th:text="${#temporals.format(vuelo.llegadaUtc, 'dd/MM/yyyy HH:mm')}">UTC</span> UTC
+                            · <span th:text="${#temporals.format(vuelo.llegadaLocal, 'dd/MM/yyyy HH:mm')}">local</span>
+                            local <span th:text="'(' + ${vuelo.offsetDestino} + ')'">(UTC-05:00)</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <div th:if="${ok}" class="alert alert-success d-flex align-items-center" role="alert">
+                <i class="bi bi-check-circle-fill me-2"></i><span th:text="${ok}"></span>
+            </div>
+            <div th:if="${error}" class="alert alert-danger d-flex align-items-start" role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-2 mt-1"></i><span th:text="${error}"></span>
+            </div>
+
+            <div class="row g-4">
+                <!-- Tripulación y cumplimiento -->
+                <div class="col-xl-6">
+                    <div class="aero-card">
+                        <div class="p-3 border-bottom"><h2 class="h6 fw-bold mb-0"><i class="bi bi-people me-2"></i>Tripulación y cumplimiento</h2></div>
+                        <div class="p-3 border-bottom small">
+                            <span th:each="r : ${requerimientos}" class="me-3 text-nowrap">
+                                <span th:text="${r.cargo.name().replace('_', ' ')}">CAPITAN</span>:
+                                <span class="badge" th:classappend="${r.completo} ? 'text-bg-success' : 'text-bg-warning'" th:text="${r.asignados + ' / ' + r.cantidad}">0 / 1</span>
+                            </span>
+                            <span th:if="${#lists.isEmpty(requerimientos)}" class="text-secondary">Sin requerimientos definidos.</span>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table align-middle mb-0">
+                                <thead class="table-light"><tr><th>Tripulante</th><th>Cargo</th><th>Licencias y horas</th></tr></thead>
+                                <tbody>
+                                    <tr th:each="c : ${tripulacion}">
+                                        <td>
+                                            <div class="fw-semibold" th:text="${c.asignacion.tripulante.nombre}">Nombre</div>
+                                            <div class="small text-secondary" th:text="${c.asignacion.tripulante.email}">correo</div>
+                                        </td>
+                                        <td th:text="${c.asignacion.cargo.name().replace('_', ' ')}">CAPITAN</td>
+                                        <td>
+                                            <span class="badge text-bg-success" th:if="${c.cumple}">Cumple</span>
+                                            <div th:unless="${c.cumple}">
+                                                <span class="badge text-bg-danger">No cumple</span>
+                                                <ul class="small text-danger mb-0 ps-3"><li th:each="m : ${c.motivos}" th:text="${m}">motivo</li></ul>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(tripulacion)}">
+                                        <td colspan="3" class="text-center text-secondary py-3">Nadie asignado.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Clima -->
+                <div class="col-xl-6">
+                    <div class="aero-card">
+                        <div class="p-3 border-bottom"><h2 class="h6 fw-bold mb-0"><i class="bi bi-cloud-sun me-2"></i>Clima de origen y destino</h2></div>
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle mb-0">
+                                <thead class="table-light"><tr><th>Aeropuerto</th><th>Condición</th><th>Vis. (km)</th><th>Viento (km/h)</th><th>Resultado</th><th>Registro</th></tr></thead>
+                                <tbody>
+                                    <tr th:each="r : ${reportes}">
+                                        <td class="fw-semibold" th:text="${r.aeropuerto.codigo}">BGA</td>
+                                        <td>
+                                            <span th:text="${r.condicion}">Despejado</span>
+                                            <div class="small text-secondary" th:if="${r.observaciones != null}" th:text="${r.observaciones}">obs</div>
+                                        </td>
+                                        <td th:text="${#numbers.formatDecimal(r.visibilidadKm, 1, 1)}">10</td>
+                                        <td th:text="${#numbers.formatDecimal(r.vientoKmh, 1, 1)}">10</td>
+                                        <td><span class="badge" th:classappend="${r.apto} ? 'text-bg-success' : 'text-bg-danger'" th:text="${r.apto} ? 'APTO' : 'NO APTO'">APTO</span></td>
+                                        <td class="small text-secondary text-nowrap">
+                                            <span th:text="${#temporals.format(r.fechaReporte, 'dd/MM HH:mm')}">fecha</span>
+                                            <div th:text="${r.registradoPor.nombre}">quien</div>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(reportes)}"><td colspan="6" class="text-center text-secondary py-3">Aún no hay reportes de clima para este vuelo.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="p-3 border-top"
+                             th:if="${vuelo.estado.name() == 'EN_VALIDACION' or vuelo.estado.name() == 'BLOQUEADO_CLIMA'}">
+                            <form th:action="@{/despacho/vuelos/{id}/clima(id=${vuelo.id})}" method="post" class="row g-2 needs-validation" novalidate>
+                                <div class="col-md-4">
+                                    <label class="form-label small mb-1">Aeropuerto</label>
+                                    <select name="aeropuertoId" class="form-select" required>
+                                        <option value="">Selecciona…</option>
+                                        <option th:value="${vuelo.vuelo.origen.id}" th:text="${'Origen · ' + vuelo.vuelo.origen.codigo}">Origen</option>
+                                        <option th:value="${vuelo.vuelo.destino.id}" th:text="${'Destino · ' + vuelo.vuelo.destino.codigo}">Destino</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-8">
+                                    <label class="form-label small mb-1">Condición</label>
+                                    <input type="text" name="condicion" class="form-control" maxlength="80" required placeholder="Despejado, lluvia, tormenta…" autocomplete="off">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small mb-1">Visibilidad (km)</label>
+                                    <input type="number" name="visibilidadKm" class="form-control" min="0" max="100" step="0.1" required>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small mb-1">Viento (km/h)</label>
+                                    <input type="number" name="vientoKmh" class="form-control" min="0" max="400" step="0.1" required>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small mb-1">Temperatura (°C)</label>
+                                    <input type="number" name="temperaturaC" class="form-control" min="-60" max="60" step="0.1" placeholder="Opcional">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small mb-1">Observaciones</label>
+                                    <input type="text" name="observaciones" class="form-control" maxlength="500">
+                                </div>
+                                <div class="col-12 d-grid d-md-flex justify-content-md-end">
+                                    <button type="submit" class="btn btn-primary"><i class="bi bi-cloud-plus me-1"></i>Registrar reporte</button>
+                                </div>
+                            </form>
+                            <div class="form-text mt-2">
+                                Es APTO si la visibilidad es de al menos
+                                <strong th:text="${#numbers.formatDecimal(visibilidadMinima, 1, 0)}">5</strong> km y el viento no supera
+                                <strong th:text="${#numbers.formatDecimal(vientoMaximo, 1, 0)}">50</strong> km/h. Un reporte no apto bloquea el vuelo automáticamente.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Check-in -->
+                <div class="col-12">
+                    <div class="aero-card">
+                        <div class="p-3 border-bottom"><h2 class="h6 fw-bold mb-0"><i class="bi bi-clipboard-check me-2"></i>Check-in operativo</h2></div>
+                        <div class="p-3">
+                            <th:block th:if="${vuelo.estado.name() == 'APROBADO'}">
+                                <div class="alert alert-success mb-0">
+                                    <i class="bi bi-check-circle-fill me-2"></i>Vuelo aprobado
+                                    <span th:if="${checkin != null}">por <strong th:text="${checkin.despachador.nombre}">Despachador</strong>
+                                        el <span th:text="${#temporals.format(checkin.fecha, 'dd/MM/yyyy HH:mm')}">fecha</span>.</span>
+                                    <div class="small mt-1" th:if="${checkin != null and checkin.observaciones != null}" th:text="'Observaciones: ' + ${checkin.observaciones}">obs</div>
+                                </div>
+                            </th:block>
+
+                            <th:block th:if="${vuelo.estado.name() == 'EN_VALIDACION' or vuelo.estado.name() == 'BLOQUEADO_CLIMA'}">
+                                <div th:if="${vuelo.estado.name() == 'BLOQUEADO_CLIMA'}" class="alert alert-danger">
+                                    <i class="bi bi-cloud-lightning-rain me-2"></i>El vuelo está bloqueado por clima. Registra un reporte apto para desbloquearlo, o recházalo.
+                                </div>
+                                <div th:if="${#lists.isEmpty(pendientes)}" class="alert alert-success">
+                                    <i class="bi bi-check-circle me-2"></i>Todos los requisitos se cumplen: tripulación completa, licencias y horas en regla, y clima apto.
+                                </div>
+                                <div th:unless="${#lists.isEmpty(pendientes)}" class="alert alert-warning">
+                                    <div class="fw-semibold mb-1"><i class="bi bi-exclamation-triangle me-2"></i>Requisitos pendientes para aprobar:</div>
+                                    <ul class="mb-0 ps-3"><li th:each="p : ${pendientes}" th:text="${p}">pendiente</li></ul>
+                                </div>
+
+                                <form method="post">
+                                    <label class="form-label fw-semibold" for="observaciones">Observaciones <span class="text-secondary fw-normal">(obligatorias al rechazar)</span></label>
+                                    <textarea id="observaciones" name="observaciones" class="form-control mb-3" rows="2" maxlength="500"></textarea>
+                                    <div class="d-flex gap-2">
+                                        <button type="submit" class="btn btn-success" th:disabled="${!#lists.isEmpty(pendientes) or vuelo.estado.name() != 'EN_VALIDACION'}"
+                                                th:formaction="@{/despacho/vuelos/{id}/aprobar(id=${vuelo.id})}">
+                                            <i class="bi bi-check2-circle me-1"></i>Aprobar check-in
+                                        </button>
+                                        <button type="submit" class="btn btn-outline-danger"
+                                                th:formaction="@{/despacho/vuelos/{id}/rechazar(id=${vuelo.id})}"
+                                                onclick="return confirm('¿Rechazar el vuelo? Volverá a PROGRAMADO.')">
+                                            <i class="bi bi-x-circle me-1"></i>Rechazar
+                                        </button>
+                                    </div>
+                                </form>
+                            </th:block>
+
+                            <th:block th:if="${vuelo.estado.name() == 'PROGRAMADO' or vuelo.estado.name() == 'CANCELADO'}">
+                                <div class="text-secondary">Este vuelo está <strong th:text="${vuelo.estado.name().toLowerCase()}">programado</strong>: no admite check-in.</div>
+                            </th:block>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

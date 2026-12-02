@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:replace="~{fragments/layout :: head('Panel principal')}"></th:block>
+</head>
+<body>
+<div class="aero-shell">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+
+    <main class="aero-main">
+        <header th:replace="~{fragments/layout :: topbar}"></header>
+
+        <div class="aero-content" th:with="rol=${sesion.rol.name()}">
+            <div class="hero">
+                <i class="bi bi-airplane-fill hero-plane"></i>
+                <svg class="trail" viewBox="0 0 400 60" fill="none" preserveAspectRatio="none"><path d="M0 50 C100 50 140 10 400 8" stroke="#fff" stroke-width="2" stroke-dasharray="6 8" stroke-linecap="round"/></svg>
+                <div class="hero-date" id="hero-date">hoy</div>
+                <h1 class="display-6 mb-2">Bienvenido, <span th:text="${sesion.nombre}">Usuario</span></h1>
+                <p th:switch="${rol}" class="mb-3 fs-6">
+                    <span th:case="'ADMINISTRADOR'">Gestionas usuarios, roles, aprobaciones de cuentas y la auditoría del sistema.</span>
+                    <span th:case="'PLANIFICADOR_RUTAS'">Creas itinerarios de vuelo y defines los requerimientos de tripulación.</span>
+                    <span th:case="'GESTOR_LICENCIAS'">Validas licencias vigentes y controlas las horas de vuelo acumuladas.</span>
+                    <span th:case="'DESPACHADOR'">Registras el clima de los aeropuertos y das el visto bueno operativo.</span>
+                    <span th:case="'PILOTO'">Consultas tus itinerarios, tus horas y las notificaciones de tus vuelos.</span>
+                </p>
+                <a th:href="@{${accesoUrl}}" class="btn btn-light btn-sm fw-semibold"><i class="bi bi-rocket-takeoff me-1"></i><span th:text="${accesoTexto}">Ir al módulo</span></a>
+                <a th:href="@{/seguimiento}" class="btn btn-outline-light btn-sm fw-semibold ms-1"><i class="bi bi-geo-alt me-1"></i>Radar de vuelos</a>
+            </div>
+
+            <!-- Tarjetas por rol -->
+            <div class="row g-3 mb-4">
+                <div class="col-6 col-xl" th:each="t : ${tarjetas}">
+                    <div class="aero-card stat-card p-3 d-flex align-items-center gap-3">
+                        <div class="stat-icon" th:classappend="'bg-' + ${t.color} + '-subtle text-' + ${t.color}"><i th:class="'bi bi-' + ${t.icono}"></i></div>
+                        <div><div class="text-secondary small" th:text="${t.etiqueta}">Indicador</div><div class="h4 mb-0" th:text="${t.valor}" th:attr="data-count=${t.valor}">0</div></div>
+                    </div>
+                </div>
+            </div>
+
+            <th:block th:replace="~{fragments/graficas :: graficas}"></th:block>
+
+            <!-- ============ ADMINISTRADOR ============ -->
+            <div class="row g-3 mb-4" th:if="${rol == 'ADMINISTRADOR'}">
+                <div class="col-lg-5">
+                    <div class="aero-card h-100">
+                        <div class="chart-head"><div><h2>Solicitudes de cuenta</h2><div class="sub">Registros públicos por aprobar</div></div>
+                            <a th:href="@{/admin/usuarios}" class="btn btn-sm btn-outline-primary">Ver todas</a></div>
+                        <div th:if="${#lists.isEmpty(pendientes)}" class="alert-empty"><i class="bi bi-check2-circle"></i>No hay solicitudes pendientes.</div>
+                        <div class="alert-item info" th:each="u : ${pendientes}">
+                            <div class="ic"><i class="bi bi-person-plus"></i></div>
+                            <div class="flex-grow-1">
+                                <div class="t" th:text="${u.nombre}">Nombre</div>
+                                <div class="d" th:text="${u.rol.etiqueta + ' · ' + u.email}">rol</div>
+                            </div>
+                            <form th:action="@{/admin/usuarios/{id}/aprobar(id=${u.id})}" method="post" class="m-0"><button class="btn btn-sm btn-success" title="Aprobar"><i class="bi bi-check-lg"></i></button></form>
+                            <form th:action="@{/admin/usuarios/{id}/rechazar(id=${u.id})}" method="post" class="m-0"><button class="btn btn-sm btn-outline-danger" title="Rechazar"><i class="bi bi-x-lg"></i></button></form>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-7">
+                    <div class="aero-card h-100">
+                        <div class="chart-head"><div><h2>Actividad reciente</h2><div class="sub">Últimos eventos de auditoría</div></div>
+                            <a th:href="@{/admin/auditoria}" class="btn btn-sm btn-outline-primary">Auditoría completa</a></div>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light"><tr><th>Fecha</th><th>Usuario</th><th>Acción</th></tr></thead>
+                                <tbody>
+                                    <tr th:each="e : ${ultimosEventos}">
+                                        <td class="small text-nowrap" th:text="${#temporals.format(e.fecha, 'dd/MM HH:mm:ss')}">fecha</td>
+                                        <td th:text="${e.usuario != null ? e.usuario.nombre : '—'}">usuario</td>
+                                        <td><span class="badge text-bg-light border" th:text="${e.accion}">ACCION</span></td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(ultimosEventos)}"><td colspan="3" class="text-center text-secondary py-4">Sin actividad todavía.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============ PLANIFICADOR ============ -->
+            <div class="row g-3 mb-4" th:if="${rol == 'PLANIFICADOR_RUTAS'}">
+                <div class="col-xl-8">
+                    <div class="aero-card" id="cal-root" th:attr="data-api=@{/api/estadisticas/calendario},data-base=@{/planificador/vuelos}">
+                        <div class="cal-head">
+                            <button class="btn btn-sm btn-outline-secondary" id="cal-prev" aria-label="Mes anterior"><i class="bi bi-chevron-left"></i></button>
+                            <h2 id="cal-title">Calendario</h2>
+                            <button class="btn btn-sm btn-outline-secondary" id="cal-next" aria-label="Mes siguiente"><i class="bi bi-chevron-right"></i></button>
+                        </div>
+                        <div class="cal-grid" id="cal-grid"></div>
+                    </div>
+                </div>
+                <div class="col-xl-4">
+                    <div class="aero-card h-100">
+                        <div class="chart-head"><div><h2>Disponibilidad de tripulaciones</h2><div class="sub">Aptos para ser asignados</div></div></div>
+                        <div th:if="${#lists.isEmpty(tripulacion)}" class="alert-empty">No hay tripulantes activos.</div>
+                        <div class="alert-item" th:each="r : ${tripulacion}" th:classappend="${r.apto} ? 'info' : 'danger'">
+                            <div class="ic"><i class="bi" th:classappend="${r.apto} ? 'bi-person-check' : 'bi-person-x'"></i></div>
+                            <div class="flex-grow-1">
+                                <div class="t" th:text="${r.tripulante.nombre}">Piloto</div>
+                                <div class="mini-bar mt-1"><span th:style="'width:' + ${r.porcentaje28} + '%;background:' + (${r.porcentaje28} >= 100 ? '#dc2626' : (${r.porcentaje28} >= 85 ? '#f59e0b' : '#16a34a'))"></span></div>
+                                <div class="d" th:text="${r.apto} ? 'Disponible · ' + ${r.porcentaje28} + '% del límite de 28 días' : 'No disponible (licencia u horas)'">estado</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============ DESPACHADOR ============ -->
+            <div class="row g-3 mb-4" th:if="${rol == 'DESPACHADOR'}">
+                <div class="col-lg-7">
+                    <div class="aero-card h-100">
+                        <div class="chart-head"><div><h2>Autorización de vuelos</h2><div class="sub">Pendientes de clima y check-in</div></div></div>
+                        <div th:if="${#lists.isEmpty(porValidar)}" class="alert-empty"><i class="bi bi-check2-circle"></i>No hay vuelos por validar.</div>
+                        <a class="alert-item" th:each="v : ${porValidar}" th:href="@{/despacho/vuelos/{id}(id=${v.id})}"
+                           th:classappend="${v.estado.name() == 'BLOQUEADO_CLIMA'} ? 'danger' : 'warning'">
+                            <div class="ic"><i class="bi bi-airplane"></i></div>
+                            <div class="flex-grow-1">
+                                <div class="t" th:text="${v.codigo + ' · ' + v.origen.codigo + ' → ' + v.destino.codigo}">AC1</div>
+                                <div class="d" th:text="'Sale ' + ${#temporals.format(v.salidaUtc, 'dd/MM HH:mm')} + ' UTC · ' + ${v.estado.name().replace('_', ' ')}">fecha</div>
+                            </div>
+                            <i class="bi bi-chevron-right align-self-center text-secondary"></i>
+                        </a>
+                    </div>
+                </div>
+                <div class="col-lg-5">
+                    <div class="aero-card h-100">
+                        <div class="chart-head"><div><h2>Checklist previo al despacho</h2><div class="sub" id="check-progress">0 de 6 completados</div></div></div>
+                        <label class="check-item"><input type="checkbox" class="chk"> Clima registrado en origen</label>
+                        <label class="check-item"><input type="checkbox" class="chk"> Clima registrado en destino</label>
+                        <label class="check-item"><input type="checkbox" class="chk"> Visibilidad y viento dentro de límites</label>
+                        <label class="check-item"><input type="checkbox" class="chk"> Tripulación completa asignada</label>
+                        <label class="check-item"><input type="checkbox" class="chk"> Licencias y horas en regla</label>
+                        <label class="check-item"><input type="checkbox" class="chk"> Observaciones registradas</label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============ GESTOR DE LICENCIAS ============ -->
+            <div class="aero-card mb-4" th:if="${rol == 'GESTOR_LICENCIAS'}">
+                <div class="chart-head"><div><h2>Semáforo de vencimientos</h2><div class="sub">Verde vigente · naranja por vencer · rojo vencida · gris sin validar</div></div>
+                    <a th:href="@{/licencias/tripulantes}" class="btn btn-sm btn-outline-primary">Gestionar</a></div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light"><tr><th>Tripulante</th><th class="text-center">Médica</th><th class="text-center">Técnica</th><th style="min-width:170px">Horas 28 días</th><th>Aptitud</th></tr></thead>
+                        <tbody>
+                            <tr th:each="r : ${semaforo}">
+                                <td><a class="fw-semibold text-decoration-none" th:href="@{/licencias/tripulantes/{id}(id=${r.tripulante.id})}" th:text="${r.tripulante.nombre}">Piloto</a></td>
+                                <td class="text-center"><span class="sem-dot" th:title="${r.medica.etiqueta}" th:classappend="${r.medica.name() == 'VIGENTE'} ? 'ok' : (${r.medica.name() == 'POR_VENCER'} ? 'warn' : (${r.medica.name() == 'VENCIDA'} ? 'bad' : 'off'))"></span></td>
+                                <td class="text-center"><span class="sem-dot" th:title="${r.tecnica.etiqueta}" th:classappend="${r.tecnica.name() == 'VIGENTE'} ? 'ok' : (${r.tecnica.name() == 'POR_VENCER'} ? 'warn' : (${r.tecnica.name() == 'VENCIDA'} ? 'bad' : 'off'))"></span></td>
+                                <td>
+                                    <div class="mini-bar"><span th:style="'width:' + ${r.porcentaje28} + '%;background:' + (${r.porcentaje28} >= 100 ? '#dc2626' : (${r.porcentaje28} >= 85 ? '#f59e0b' : '#16a34a'))"></span></div>
+                                    <div class="small text-secondary mt-1" th:text="${#numbers.formatDecimal(r.horas28, 1, 1)} + ' / ' + ${#numbers.formatDecimal(r.limite28, 1, 0)} + ' h'">0 h</div>
+                                </td>
+                                <td><span class="badge" th:classappend="${r.apto} ? 'text-bg-success' : 'text-bg-danger'" th:text="${r.apto} ? 'Apto' : 'No apto'">Apto</span></td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(semaforo)}"><td colspan="5" class="text-center text-secondary py-4">Sin tripulantes activos.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ============ PILOTO ============ -->
+            <div class="row g-3 mb-4" th:if="${rol == 'PILOTO'}">
+                <div class="col-lg-6">
+                    <div class="aero-card h-100">
+                        <div class="chart-head"><div><h2>Próximos vuelos</h2><div class="sub">Itinerario confirmado</div></div>
+                            <a th:href="@{/piloto/itinerario}" class="btn btn-sm btn-outline-primary">Ver todo</a></div>
+                        <div th:if="${#lists.isEmpty(proximos)}" class="alert-empty"><i class="bi bi-airplane"></i>No tienes vuelos confirmados próximos.</div>
+                        <div class="alert-item info" th:each="i : ${proximos}">
+                            <div class="ic"><i class="bi bi-airplane"></i></div>
+                            <div class="flex-grow-1">
+                                <div class="t" th:text="${i.vuelo.codigo + ' · ' + i.vuelo.vuelo.origen.codigo + ' → ' + i.vuelo.vuelo.destino.codigo}">AC1</div>
+                                <div class="d" th:text="${#temporals.format(i.vuelo.salidaUtc, 'dd/MM HH:mm')} + ' UTC · ' + ${i.cargo.name().replace('_', ' ')}">fecha</div>
+                            </div>
+                        </div>
+                        <div class="chart-head border-top"><div><h2>Historial reciente</h2></div></div>
+                        <div th:if="${#lists.isEmpty(historial)}" class="alert-empty">Aún no tienes vuelos realizados.</div>
+                        <div class="alert-item" th:each="i : ${historial}">
+                            <div class="ic bg-light text-secondary"><i class="bi bi-flag"></i></div>
+                            <div class="flex-grow-1">
+                                <div class="t" th:text="${i.vuelo.codigo + ' · ' + i.vuelo.vuelo.origen.codigo + ' → ' + i.vuelo.vuelo.destino.codigo}">AC1</div>
+                                <div class="d" th:text="${#temporals.format(i.vuelo.salidaUtc, 'dd/MM/yyyy HH:mm')} + ' UTC'">fecha</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="aero-card mb-3">
+                        <div class="chart-head"><div><h2>Mis horas realizadas</h2></div></div>
+                        <div class="p-3">
+                            <div class="d-flex justify-content-between small fw-semibold"><span>Últimos 28 días</span><span th:text="${#numbers.formatDecimal(miResumen.horas28, 1, 1)} + ' / ' + ${#numbers.formatDecimal(miResumen.limite28, 1, 0)} + ' h'">0</span></div>
+                            <div class="mini-bar mb-3"><span th:style="'width:' + ${miResumen.porcentaje28} + '%;background:#1769e0'"></span></div>
+                            <div class="d-flex justify-content-between small fw-semibold"><span>Últimos 365 días</span><span th:text="${#numbers.formatDecimal(miResumen.horas365, 1, 1)} + ' / ' + ${#numbers.formatDecimal(miResumen.limite365, 1, 0)} + ' h'">0</span></div>
+                            <div class="mini-bar"><span th:style="'width:' + ${miResumen.porcentaje365} + '%;background:#0ea5e9'"></span></div>
+                        </div>
+                    </div>
+                    <div class="aero-card">
+                        <div class="chart-head"><div><h2>Notificaciones</h2></div><a th:href="@{/notificaciones}" class="btn btn-sm btn-outline-primary">Ver todas</a></div>
+                        <div th:if="${#lists.isEmpty(ultimasNotificaciones)}" class="alert-empty">Sin notificaciones.</div>
+                        <div class="alert-item" th:each="n : ${ultimasNotificaciones}" th:classappend="${n.leida} ? '' : 'info'">
+                            <div class="ic"><i class="bi bi-bell"></i></div>
+                            <div><div class="t" th:text="${n.asunto}">Asunto</div><div class="d" th:text="${#temporals.format(n.fecha, 'dd/MM HH:mm')}">fecha</div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<th:block th:replace="~{fragments/layout :: chartjs}"></th:block>
+<script th:src="@{/js/dashboard.js}"></script>
+</body>
+</html>

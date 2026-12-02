@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:replace="~{fragments/layout :: head('Error')}"></th:block>
+</head>
+<body>
+    <div class="error-wrap">
+        <div>
+            <i class="bi bi-airplane-fill error-plane"></i>
+            <div class="error-code" th:text="${status}">403</div>
+            <h1 class="h3 fw-bold mb-2" th:if="${status == 403}">Acceso no autorizado</h1>
+            <h1 class="h3 fw-bold mb-2" th:if="${status == 404}">Página no encontrada</h1>
+            <h1 class="h3 fw-bold mb-2" th:if="${status != 403 and status != 404}">Ocurrió un problema</h1>
+            <p class="text-secondary" th:if="${status == 403}">Tu rol no tiene permiso para entrar a esta sección.</p>
+            <p class="text-secondary" th:if="${status != 403}">Revisa la dirección o vuelve al panel principal.</p>
+            <a th:href="@{/dashboard}" class="btn btn-primary"><i class="bi bi-arrow-left me-2"></i>Volver al panel</a>
+        </div>
+    </div>
+</body>
+</html>

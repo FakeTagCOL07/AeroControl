@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:replace="~{fragments/layout :: head('Solicitar cuenta')}"></th:block>
+</head>
+<body>
+<div class="login-wrap">
+    <section class="login-hero d-none d-lg-flex">
+        <span class="cloud c1"></span><span class="cloud c2"></span><span class="cloud c3"></span>
+        <i class="bi bi-airplane-fill flying-plane"></i>
+        <div>
+            <a th:href="@{/}" class="aero-brand fs-3 px-0 text-decoration-none text-white"><i class="bi bi-airplane-engines"></i><span>AeroControl<small>Aero-operaciones</small></span></a>
+            <h1 class="display-6 fw-bold mt-4">Un perfil para cada responsabilidad.</h1>
+            <p class="lead opacity-75">Cada persona tiene su propia cuenta y accede solo a las funciones de su rol.</p>
+        </div>
+    </section>
+    <section class="login-form-side">
+        <div class="login-card wide">
+            <div class="mb-3">
+                <h2 class="fw-bold mb-1">Solicitar cuenta</h2>
+                <p class="text-secondary mb-0">Tu solicitud será revisada por un administrador antes de activarse.</p>
+            </div>
+            <form th:action="@{/registro}" th:object="${registroForm}" method="post" novalidate>
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label fw-semibold small mb-1" for="nombre">Nombre completo</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-person"></i></span>
+                            <input type="text" id="nombre" th:field="*{nombre}" class="form-control" th:classappend="${#fields.hasErrors('nombre')} ? 'is-invalid'" maxlength="120" autocomplete="name">
+                        </div>
+                        <div class="text-danger small mt-1" th:if="${#fields.hasErrors('nombre')}" th:errors="*{nombre}">error</div>
+                    </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold small mb-1" for="documento">Documento</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-card-text"></i></span>
+                        <input type="text" id="documento" th:field="*{documento}" class="form-control" th:classappend="${#fields.hasErrors('documento')} ? 'is-invalid'" maxlength="20" inputmode="text">
+                    </div>
+                    <div class="text-danger small mt-1" th:if="${#fields.hasErrors('documento')}" th:errors="*{documento}">error</div>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold small mb-1" for="telefono">Teléfono</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-telephone"></i></span>
+                        <input type="tel" id="telefono" th:field="*{telefono}" class="form-control" th:classappend="${#fields.hasErrors('telefono')} ? 'is-invalid'" maxlength="20" autocomplete="tel">
+                    </div>
+                    <div class="text-danger small mt-1" th:if="${#fields.hasErrors('telefono')}" th:errors="*{telefono}">error</div>
+                </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold small mb-1" for="email">Correo electrónico</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                            <input type="email" id="email" th:field="*{email}" class="form-control" th:classappend="${#fields.hasErrors('email')} ? 'is-invalid'" maxlength="150" autocomplete="email">
+                        </div>
+                        <div class="text-danger small mt-1" th:if="${#fields.hasErrors('email')}" th:errors="*{email}">error</div>
+                    </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold small mb-1" for="password">Contraseña</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                        <input type="password" id="password" th:field="*{password}" class="form-control" th:classappend="${#fields.hasErrors('password')} ? 'is-invalid'" maxlength="60" autocomplete="new-password">
+                    </div>
+                    <div class="text-danger small mt-1" th:if="${#fields.hasErrors('password')}" th:errors="*{password}">error</div>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold small mb-1" for="confirmacion">Confirmar contraseña</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-lock-fill"></i></span>
+                        <input type="password" id="confirmacion" th:field="*{confirmacion}" class="form-control" th:classappend="${#fields.hasErrors('confirmacion')} ? 'is-invalid'" maxlength="60" autocomplete="new-password">
+                    </div>
+                    <div class="text-danger small mt-1" th:if="${#fields.hasErrors('confirmacion')}" th:errors="*{confirmacion}">error</div>
+                </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold small mb-1">Perfil que solicitas</label>
+                        <div class="role-pick">
+                            <th:block th:each="r : ${roles}">
+                                <input type="radio" th:id="'rol-' + ${r.name()}" th:field="*{rol}" th:value="${r.name()}">
+                                <label th:for="'rol-' + ${r.name()}"><i class="bi" th:classappend="${r.name() == 'PLANIFICADOR_RUTAS'} ? 'bi-diagram-3' : (${r.name() == 'GESTOR_LICENCIAS'} ? 'bi-card-checklist' : (${r.name() == 'DESPACHADOR'} ? 'bi-cloud-sun' : 'bi-airplane'))"></i><span th:text="${r.etiqueta}">Rol</span></label>
+                            </th:block>
+                        </div>
+                        <div class="text-danger small mt-1" th:if="${#fields.hasErrors('rol')}" th:errors="*{rol}">error</div>
+                        <div class="form-text"><i class="bi bi-shield-lock me-1"></i>El perfil de administrador solo lo crea otro administrador.</div>
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold"><i class="bi bi-person-plus me-2"></i>Enviar solicitud</button>
+                    </div>
+                </div>
+            </form>
+            <div class="text-center mt-3 small">¿Ya tienes cuenta? <a th:href="@{/login}" class="fw-bold text-decoration-none">Iniciar sesión</a> · <a th:href="@{/}" class="text-decoration-none">Inicio</a></div>
+        </div>
+    </section>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

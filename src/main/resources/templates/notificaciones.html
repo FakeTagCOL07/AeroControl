@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:replace="~{fragments/layout :: head('Notificaciones')}"></th:block>
+</head>
+<body>
+<div class="aero-shell">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+
+    <main class="aero-main">
+        <header th:replace="~{fragments/layout :: topbar}"></header>
+
+        <div class="aero-content">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+                <div>
+                    <h1 class="h3 fw-bold mb-1">Notificaciones</h1>
+                    <p class="text-secondary mb-0">Avisos de asignaciones, aprobaciones, bloqueos y cancelaciones. También se envían por correo.</p>
+                </div>
+                <form th:action="@{/notificaciones/leer-todas}" method="post" th:if="${noLeidas.get() > 0}" class="m-0">
+                    <button type="submit" class="btn btn-outline-primary"><i class="bi bi-check2-all me-2"></i>Marcar todas como leídas</button>
+                </form>
+            </div>
+
+            <div class="d-flex flex-column gap-3">
+                <div class="aero-card p-3" th:each="n : ${notificaciones}" th:classappend="${!n.leida} ? 'border-primary'">
+                    <div class="d-flex justify-content-between align-items-start gap-3">
+                        <div>
+                            <div class="fw-semibold">
+                                <span class="badge text-bg-primary me-2" th:unless="${n.leida}">Nueva</span>
+                                <span th:text="${n.asunto}">Asunto</span>
+                            </div>
+                            <div class="mt-1" th:text="${n.mensaje}">Mensaje</div>
+                            <div class="small text-secondary mt-2">
+                                <i class="bi bi-clock me-1"></i><span th:text="${#temporals.format(n.fecha, 'dd/MM/yyyy HH:mm')}">fecha</span>
+                                <span class="ms-3" th:if="${n.enviadaPorCorreo}"><i class="bi bi-envelope-check me-1"></i>Enviada por correo</span>
+                            </div>
+                        </div>
+                        <form th:action="@{/notificaciones/{id}/leer(id=${n.id})}" method="post" th:unless="${n.leida}" class="m-0">
+                            <button type="submit" class="btn btn-sm btn-outline-secondary text-nowrap"><i class="bi bi-check2 me-1"></i>Marcar leída</button>
+                        </form>
+                    </div>
+                </div>
+                <div th:if="${#lists.isEmpty(notificaciones)}" class="aero-card p-4 text-center text-secondary">No tienes notificaciones.</div>
+            </div>
+        </div>
+    </main>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

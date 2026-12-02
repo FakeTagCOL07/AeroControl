@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:replace="~{fragments/layout :: head('Seguimiento de vuelos')}"></th:block>
+    <th:block th:replace="~{fragments/layout :: leaflet-css}"></th:block>
+</head>
+<body>
+<div class="aero-shell">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+
+    <main class="aero-main">
+        <header th:replace="~{fragments/layout :: topbar}"></header>
+
+        <div class="aero-content">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+                <div>
+                    <h1 class="h3 fw-bold mb-1"><i class="bi bi-geo-alt me-2 text-primary"></i>Seguimiento de vuelos</h1>
+                    <p class="text-secondary mb-0">Fase de ejecución y ubicación de cada vuelo, calculadas con la hora UTC actual.</p>
+                </div>
+                <span class="clock-pill"><span class="live-dot"></span>En vivo · actualizado <span id="refrescado" class="utc-clock">--:--:--</span></span>
+            </div>
+
+            <!-- Resumen -->
+            <div class="row g-3 mb-4">
+                <div class="col-6 col-lg">
+                    <div class="aero-card stat-card p-3 d-flex align-items-center gap-3">
+                        <div class="stat-icon bg-primary-subtle text-primary"><i class="bi bi-airplane"></i></div>
+                        <div><div class="text-secondary small">En vuelo</div><div class="h4 mb-0" th:text="${enVuelo}" th:attr="data-count=${enVuelo}">0</div></div>
+                    </div>
+                </div>
+                <div class="col-6 col-lg">
+                    <div class="aero-card stat-card p-3 d-flex align-items-center gap-3">
+                        <div class="stat-icon bg-success-subtle text-success"><i class="bi bi-hourglass-split"></i></div>
+                        <div><div class="text-secondary small">Por despegar</div><div class="h4 mb-0" th:text="${porDespegar}" th:attr="data-count=${porDespegar}">0</div></div>
+                    </div>
+                </div>
+                <div class="col-6 col-lg">
+                    <div class="aero-card stat-card p-3 d-flex align-items-center gap-3">
+                        <div class="stat-icon bg-danger-subtle text-danger"><i class="bi bi-cloud-lightning-rain"></i></div>
+                        <div><div class="text-secondary small">Retenidos por clima</div><div class="h4 mb-0" th:text="${retenidos}" th:attr="data-count=${retenidos}">0</div></div>
+                    </div>
+                </div>
+                <div class="col-6 col-lg">
+                    <div class="aero-card stat-card p-3 d-flex align-items-center gap-3">
+                        <div class="stat-icon bg-secondary-subtle text-secondary"><i class="bi bi-flag"></i></div>
+                        <div><div class="text-secondary small">Aterrizados</div><div class="h4 mb-0" th:text="${aterrizados}" th:attr="data-count=${aterrizados}">0</div></div>
+                    </div>
+                </div>
+            </div>
+
+
+            <ul class="nav nav-tabs aero-tabs mb-3" role="tablist" id="seg-tabs">
+                <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-radar" type="button"><i class="bi bi-radar me-1"></i>Radar</button></li>
+                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-salidas" type="button"><i class="bi bi-airplane-engines me-1"></i>Salidas</button></li>
+                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-llegadas" type="button"><i class="bi bi-airplane me-1"></i>Llegadas</button></li>
+                <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-timeline" type="button"><i class="bi bi-signpost-split me-1"></i>Línea de tiempo</button></li>
+            </ul>
+            <div class="tab-content mb-4">
+                <div class="tab-pane fade show active" id="tab-radar" role="tabpanel">
+                    <div class="radar-wrap" th:attr="data-api=@{/api/seguimiento/mapa}">
+                        <div id="radar"></div>
+                        <div class="radar-legend">
+                            <span><i style="background:#16a34a"></i>Aprobado / en vuelo</span>
+                            <span><i style="background:#f59e0b"></i>En validación</span>
+                            <span><i style="background:#dc2626"></i>Retenido</span>
+                            <span><i style="background:#1769e0"></i>Programado</span>
+                        </div>
+                    </div>
+                    <div class="small text-secondary mt-2"><i class="bi bi-info-circle me-1"></i>La posición de cada avión se calcula con la hora de salida y llegada UTC del vuelo. Toca un avión o una ruta para ver el detalle.</div>
+                </div>
+                <div class="tab-pane fade" id="tab-salidas" role="tabpanel">
+                    <div class="board">
+                        <div class="board-head"><i class="bi bi-airplane-engines"></i>Salidas<span class="ms-auto small fw-semibold">Hora UTC</span></div>
+                        <div class="table-responsive">
+                            <table>
+                                <thead><tr><th>Vuelo</th><th>Aerolínea</th><th>Destino</th><th>Hora</th><th>Estado</th></tr></thead>
+                                <tbody>
+                                    <tr th:each="v : ${salidas}">
+                                        <td class="fl" th:text="${v.codigo}">AC101</td>
+                                        <td>AeroControl</td>
+                                        <td><strong th:text="${v.destinoCodigo}">BOG</strong> <span class="text-secondary" th:text="${v.destinoCiudad}">Bogota</span></td>
+                                        <td class="hora" th:text="${#temporals.format(v.salidaUtc, 'dd/MM HH:mm')}">00:00</td>
+                                        <td><span class="st" th:classappend="${v.color}" th:text="${v.fase}">Estado</span></td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(salidas)}"><td colspan="5" class="text-center text-secondary py-4">Sin vuelos registrados.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                <div class="tab-pane fade" id="tab-llegadas" role="tabpanel">
+                    <div class="board">
+                        <div class="board-head"><i class="bi bi-airplane"></i>Llegadas<span class="ms-auto small fw-semibold">Hora UTC</span></div>
+                        <div class="table-responsive">
+                            <table>
+                                <thead><tr><th>Vuelo</th><th>Aerolínea</th><th>Procedencia</th><th>Hora</th><th>Estado</th></tr></thead>
+                                <tbody>
+                                    <tr th:each="v : ${llegadas}">
+                                        <td class="fl" th:text="${v.codigo}">AC101</td>
+                                        <td>AeroControl</td>
+                                        <td><strong th:text="${v.origenCodigo}">BOG</strong> <span class="text-secondary" th:text="${v.origenCiudad}">Bogota</span></td>
+                                        <td class="hora" th:text="${#temporals.format(v.llegadaUtc, 'dd/MM HH:mm')}">00:00</td>
+                                        <td><span class="st" th:classappend="${v.color}" th:text="${v.fase}">Estado</span></td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(llegadas)}"><td colspan="5" class="text-center text-secondary py-4">Sin vuelos registrados.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                <div class="tab-pane fade" id="tab-timeline" role="tabpanel">
+            <div th:if="${#lists.isEmpty(vuelos)}" class="alert alert-info">Todavía no hay vuelos registrados.</div>
+
+            <!-- Una tarjeta por vuelo -->
+            <div class="row g-3 mb-4">
+                <div class="col-xl-6" th:each="v : ${vuelos}">
+                    <div class="aero-card flight-card p-3 p-md-4 h-100">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <div>
+                                <div class="h5 fw-bold mb-0" th:text="${v.codigo}">AC101</div>
+                                <div class="small text-secondary" th:text="${v.ubicacion}">Ubicación</div>
+                            </div>
+                            <div class="text-end">
+                                <span class="badge" th:classappend="'text-bg-' + ${v.color}" th:text="${v.fase}">Fase</span>
+                                <div class="small fw-bold text-primary mt-1" th:if="${v.etaTexto != ''}" th:text="${v.etaTexto}">Llega en 30 min</div>
+                            </div>
+                        </div>
+
+                        <div class="route">
+                            <div class="route-end">
+                                <div class="code" th:text="${v.origenCodigo}">BGA</div>
+                                <div class="small text-secondary" th:text="${v.origenCiudad}">Origen</div>
+                            </div>
+                            <div class="route-line">
+                                <div class="route-fill" th:style="'width:' + ${v.progreso} + '%'"></div>
+                                <i class="bi bi-airplane-fill route-plane" th:classappend="${v.enVuelo} ? 'flying'" th:style="'left:' + ${v.progreso} + '%'"></i>
+                            </div>
+                            <div class="route-end text-end">
+                                <div class="code" th:text="${v.destinoCodigo}">BOG</div>
+                                <div class="small text-secondary" th:text="${v.destinoCiudad}">Destino</div>
+                            </div>
+                        </div>
+
+                        <div class="row small text-secondary mb-3 g-2">
+                            <div class="col-6">
+                                <i class="bi bi-box-arrow-up-right me-1"></i>Salida
+                                <div class="text-dark fw-semibold" th:text="${#temporals.format(v.salidaUtc, 'dd/MM HH:mm')} + ' UTC'">fecha</div>
+                                <div th:text="${#temporals.format(v.salidaLocal, 'HH:mm')} + ' local (' + ${v.offsetOrigen} + ')'">local</div>
+                            </div>
+                            <div class="col-6 text-end">
+                                <i class="bi bi-box-arrow-in-down-right me-1"></i>Llegada
+                                <div class="text-dark fw-semibold" th:text="${#temporals.format(v.llegadaUtc, 'dd/MM HH:mm')} + ' UTC'">fecha</div>
+                                <div th:text="${#temporals.format(v.llegadaLocal, 'HH:mm')} + ' local (' + ${v.offsetDestino} + ')'">local</div>
+                            </div>
+                        </div>
+
+                        <div class="alert alert-secondary py-2 mb-0" th:if="${v.cancelado}"><i class="bi bi-x-circle me-1"></i>Vuelo cancelado.</div>
+                        <ol class="stepper" th:unless="${v.cancelado}">
+                            <li th:each="nombre, it : ${etapas}"
+                                th:classappend="${v.etapa > it.count or v.finalizado} ? 'done' : (${v.etapa == it.count} ? (${v.retenido} ? 'current blocked' : 'current') : '')"
+                                th:text="${nombre}">Etapa</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Registro de seguimiento -->
+            <div class="aero-card">
+                <div class="p-3 border-bottom">
+                    <h2 class="h6 fw-bold mb-0"><i class="bi bi-journal-check me-2"></i>Registro de seguimiento</h2>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr><th>Vuelo</th><th>Ruta</th><th>Fase</th><th>Ubicación</th><th>Salida (UTC)</th><th>Llegada (UTC)</th><th style="min-width:140px">Avance</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="v : ${vuelos}">
+                                <td class="fw-bold" th:text="${v.codigo}">AC101</td>
+                                <td th:text="${v.origenCodigo} + ' → ' + ${v.destinoCodigo}">BGA → BOG</td>
+                                <td><span class="badge" th:classappend="'text-bg-' + ${v.color}" th:text="${v.fase}">Fase</span></td>
+                                <td class="small" th:text="${v.ubicacion}">Ubicación</td>
+                                <td class="small text-nowrap" th:text="${#temporals.format(v.salidaUtc, 'dd/MM/yyyy HH:mm')}">fecha</td>
+                                <td class="small text-nowrap" th:text="${#temporals.format(v.llegadaUtc, 'dd/MM/yyyy HH:mm')}">fecha</td>
+                                <td>
+                                    <div class="progress"><div class="progress-bar" th:style="'width:' + ${v.progreso} + '%'"></div></div>
+                                    <div class="small text-secondary mt-1" th:text="${v.progreso} + '%'">0%</div>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(vuelos)}"><td colspan="7" class="text-center text-secondary py-4">Sin vuelos registrados.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+                </div><!-- /tab-timeline -->
+            </div><!-- /tab-content -->
+        </div>
+    </main>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<th:block th:replace="~{fragments/layout :: leaflet-js}"></th:block>
+<script th:src="@{/js/radar.js}"></script>
+<script>
+    (function () {
+        var el = document.getElementById('refrescado');
+        if (el) { el.textContent = new Date().toISOString().substring(11, 19) + ' UTC'; }
+        // Recuerda la pestaña activa al refrescar la página cada 60 s
+        var guardada = sessionStorage.getItem('ac-seg-tab');
+        if (guardada) {
+            var b = document.querySelector('[data-bs-target="' + guardada + '"]');
+            if (b && window.bootstrap) { window.bootstrap.Tab.getOrCreateInstance(b).show(); }
+        }
+        document.querySelectorAll('#seg-tabs [data-bs-toggle="tab"]').forEach(function (t) {
+            t.addEventListener('shown.bs.tab', function () {
+                sessionStorage.setItem('ac-seg-tab', t.getAttribute('data-bs-target'));
+                if (window.acRadar) { window.acRadar.invalidateSize(); }
+            });
+        });
+        setTimeout(function () { window.location.reload(); }, 60000);
+    })();
+</script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:replace="~{fragments/layout :: head('Recuperar contraseña')}"></th:block>
+</head>
+<body>
+<div class="login-wrap">
+    <section class="login-hero d-none d-lg-flex">
+        <span class="cloud c1"></span><span class="cloud c2"></span><span class="cloud c3"></span>
+        <i class="bi bi-airplane-fill flying-plane"></i>
+        <div>
+            <a th:href="@{/}" class="aero-brand fs-3 px-0 text-decoration-none text-white"><i class="bi bi-airplane-engines"></i><span>AeroControl<small>Aero-operaciones</small></span></a>
+            <h1 class="display-6 fw-bold mt-4">Recupera el acceso a tu cuenta.</h1>
+            <p class="lead opacity-75">El enlace de recuperación es de un solo uso y vence a los 30 minutos.</p>
+        </div>
+    </section>
+    <section class="login-form-side">
+        <div class="login-card">
+            <div class="mb-4">
+                <h2 class="fw-bold mb-1">Recuperar contraseña</h2>
+                <p class="text-secondary mb-0">Te enviaremos un enlace válido por 30 minutos.</p>
+            </div>
+            <div th:if="${enviado}" class="alert alert-success" role="alert">
+                <i class="bi bi-envelope-check me-2"></i>Si el correo corresponde a una cuenta activa, enviamos las instrucciones.
+            </div>
+            <div th:if="${enlaceDemo}" class="alert alert-warning small" role="alert">
+                <strong>Modo demostración:</strong> el correo no está configurado, usa este enlace:<br>
+                <a th:href="${enlaceDemo}" th:text="${enlaceDemo}" class="text-break">enlace</a>
+            </div>
+            <form th:action="@{/recuperar}" method="post">
+                <div class="mb-3">
+                    <label for="correo" class="form-label fw-semibold">Correo electrónico</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                        <input type="email" class="form-control" id="correo" name="correo" required maxlength="150" autocomplete="username">
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold"><i class="bi bi-send me-2"></i>Enviar enlace</button>
+            </form>
+            <div class="text-center mt-3 small"><a th:href="@{/login}" class="fw-bold text-decoration-none">Volver a iniciar sesión</a></div>
+        </div>
+    </section>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

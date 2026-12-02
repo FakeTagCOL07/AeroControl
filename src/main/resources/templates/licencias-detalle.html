@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:replace="~{fragments/layout :: head('Ficha del tripulante')}"></th:block>
+</head>
+<body>
+<div class="aero-shell">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+
+    <main class="aero-main">
+        <header th:replace="~{fragments/layout :: topbar}"></header>
+
+        <div class="aero-content">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+                <div>
+                    <h1 class="h3 fw-bold mb-1">
+                        <span th:text="${tripulante.nombre}">Piloto</span>
+                        <span class="badge fs-6 align-middle" th:classappend="${resumen.apto} ? 'text-bg-success' : 'text-bg-danger'"
+                              th:text="${resumen.apto} ? 'Apto' : 'No apto'">Apto</span>
+                    </h1>
+                    <p class="text-secondary mb-0" th:text="${tripulante.email}">correo</p>
+                </div>
+                <a th:href="@{/licencias/tripulantes}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-2"></i>Volver al listado</a>
+            </div>
+
+            <div th:if="${ok}" class="alert alert-success d-flex align-items-center" role="alert">
+                <i class="bi bi-check-circle-fill me-2"></i><span th:text="${ok}"></span>
+            </div>
+            <div th:if="${error}" class="alert alert-danger d-flex align-items-start" role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-2 mt-1"></i><span th:text="${error}"></span>
+            </div>
+
+            <div class="row g-4">
+                <!-- HU-05: licencias -->
+                <div class="col-xl-7">
+                    <div class="aero-card">
+                        <div class="p-3 border-bottom"><h2 class="h6 fw-bold mb-0"><i class="bi bi-shield-check me-2"></i>Licencias</h2></div>
+                        <div class="table-responsive">
+                            <table class="table align-middle mb-0">
+                                <thead class="table-light"><tr><th>Tipo</th><th>Número</th><th>Emisión</th><th>Vence</th><th>Estado</th><th></th></tr></thead>
+                                <tbody>
+                                    <tr th:each="l : ${licencias}">
+                                        <td th:text="${l.licencia.tipo.name() == 'MEDICA'} ? 'Médica' : 'Técnica'">Médica</td>
+                                        <td th:text="${l.licencia.numero}">MED-1</td>
+                                        <td class="small text-nowrap" th:text="${#temporals.format(l.licencia.fechaEmision, 'dd/MM/yyyy')}">fecha</td>
+                                        <td class="small text-nowrap" th:text="${#temporals.format(l.licencia.fechaVencimiento, 'dd/MM/yyyy')}">fecha</td>
+                                        <td>
+                                            <span class="badge" th:classappend="${l.estado.clase}" th:text="${l.estado.etiqueta}">Vigente</span>
+                                            <div class="small text-secondary" th:if="${l.licencia.validada and l.licencia.validadaPor != null}"
+                                                 th:text="'por ' + ${l.licencia.validadaPor.nombre}">por Gestor</div>
+                                        </td>
+                                        <td class="text-end text-nowrap">
+                                            <form th:unless="${l.licencia.validada}"
+                                                  th:action="@{/licencias/tripulantes/{id}/licencias/{lid}/validar(id=${tripulante.id},lid=${l.licencia.id})}"
+                                                  method="post" class="d-inline">
+                                                <button type="submit" class="btn btn-sm btn-outline-success"><i class="bi bi-patch-check me-1"></i>Validar</button>
+                                            </form>
+                                            <form th:if="${l.licencia.validada}"
+                                                  th:action="@{/licencias/tripulantes/{id}/licencias/{lid}/revocar(id=${tripulante.id},lid=${l.licencia.id})}"
+                                                  method="post" class="d-inline">
+                                                <button type="submit" class="btn btn-sm btn-outline-warning"
+                                                        onclick="return confirm('¿Revocar la validación de esta licencia?')"><i class="bi bi-slash-circle me-1"></i>Revocar</button>
+                                            </form>
+                                            <form th:unless="${l.licencia.validada}"
+                                                  th:action="@{/licencias/tripulantes/{id}/licencias/{lid}/eliminar(id=${tripulante.id},lid=${l.licencia.id})}"
+                                                  method="post" class="d-inline">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger"
+                                                        onclick="return confirm('¿Eliminar esta licencia?')"><i class="bi bi-trash"></i></button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(licencias)}">
+                                        <td colspan="6" class="text-center text-secondary py-3">Sin licencias registradas.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="p-3 border-top">
+                            <form th:action="@{/licencias/tripulantes/{id}/licencias(id=${tripulante.id})}" method="post"
+                                  class="row g-2 needs-validation" novalidate>
+                                <div class="col-md-3">
+                                    <label class="form-label small mb-1">Tipo</label>
+                                    <select name="tipo" class="form-select" required>
+                                        <option value="">Tipo…</option>
+                                        <option th:each="t : ${tipos}" th:value="${t}" th:text="${t.name() == 'MEDICA'} ? 'Médica' : 'Técnica'">Médica</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small mb-1">Número</label>
+                                    <input type="text" name="numero" class="form-control" maxlength="40" required autocomplete="off">
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small mb-1">Emisión</label>
+                                    <input type="date" name="fechaEmision" class="form-control" required>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small mb-1">Vencimiento</label>
+                                    <input type="date" name="fechaVencimiento" class="form-control" required>
+                                </div>
+                                <div class="col-12 d-grid d-md-flex justify-content-md-end">
+                                    <button type="submit" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Registrar licencia</button>
+                                </div>
+                            </form>
+                            <div class="form-text mt-2">Una licencia nueva queda «Sin validar» hasta que la valides; solo las validadas y no vencidas cuentan para asignar vuelos.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- HU-06: horas -->
+                <div class="col-xl-5">
+                    <div class="aero-card mb-4">
+                        <div class="p-3 border-bottom"><h2 class="h6 fw-bold mb-0"><i class="bi bi-speedometer me-2"></i>Horas acumuladas</h2></div>
+                        <div class="p-3">
+                            <div class="d-flex justify-content-between small"><span>Últimos 28 días</span>
+                                <span><span th:text="${#numbers.formatDecimal(resumen.horas28, 1, 1)}">0</span> / <span th:text="${#numbers.formatDecimal(resumen.limite28, 1, 0)}">100</span> h</span></div>
+                            <div class="progress mb-3" style="height: 8px">
+                                <div class="progress-bar" th:classappend="${resumen.excede28} ? 'bg-danger' : (${resumen.porcentaje28 >= 80} ? 'bg-warning' : 'bg-success')"
+                                     th:style="'width:' + ${resumen.porcentaje28} + '%'"></div>
+                            </div>
+                            <div class="d-flex justify-content-between small"><span>Últimos 365 días</span>
+                                <span><span th:text="${#numbers.formatDecimal(resumen.horas365, 1, 1)}">0</span> / <span th:text="${#numbers.formatDecimal(resumen.limite365, 1, 0)}">1000</span> h</span></div>
+                            <div class="progress" style="height: 8px">
+                                <div class="progress-bar" th:classappend="${resumen.excede365} ? 'bg-danger' : (${resumen.porcentaje365 >= 80} ? 'bg-warning' : 'bg-success')"
+                                     th:style="'width:' + ${resumen.porcentaje365} + '%'"></div>
+                            </div>
+                        </div>
+                        <div class="p-3 border-top">
+                            <form th:action="@{/licencias/tripulantes/{id}/horas(id=${tripulante.id})}" method="post"
+                                  class="row g-2 needs-validation" novalidate>
+                                <div class="col-sm-5">
+                                    <label class="form-label small mb-1">Fecha</label>
+                                    <input type="date" name="fecha" class="form-control" required>
+                                </div>
+                                <div class="col-sm-4">
+                                    <label class="form-label small mb-1">Horas</label>
+                                    <input type="number" name="horas" class="form-control" min="0.1" max="24" step="0.1" required>
+                                </div>
+                                <div class="col-sm-3 d-grid align-items-end">
+                                    <button type="submit" class="btn btn-primary mt-auto"><i class="bi bi-plus-lg"></i> Registrar</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="aero-card">
+                        <div class="p-3 border-bottom"><h2 class="h6 fw-bold mb-0"><i class="bi bi-clock-history me-2"></i>Historial de horas</h2></div>
+                        <div class="table-responsive" style="max-height: 280px; overflow-y: auto">
+                            <table class="table table-sm align-middle mb-0">
+                                <thead class="table-light"><tr><th>Fecha</th><th class="text-end">Horas</th><th>Vuelo</th></tr></thead>
+                                <tbody>
+                                    <tr th:each="h : ${horas}">
+                                        <td class="small" th:text="${#temporals.format(h.fecha, 'dd/MM/yyyy')}">fecha</td>
+                                        <td class="text-end" th:text="${#numbers.formatDecimal(h.horas, 1, 1)}">0</td>
+                                        <td class="small text-secondary" th:text="${h.vuelo != null ? h.vuelo.codigo : '—'}">—</td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(horas)}"><td colspan="3" class="text-center text-secondary py-3">Sin horas registradas.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

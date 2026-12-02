@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--
+  Estadísticas con Chart.js. Los datos llegan por JavaScript desde /api/estadisticas/resumen
+  (base de datos real) y se refrescan solos. static/js/dashboard.js dibuja cada gráfica.
+-->
+<th:block th:fragment="graficas">
+<section id="stats-root" th:attr="data-rol=${sesion.rol.name()},data-api=@{/api/estadisticas/resumen}"
+         th:with="rol=${sesion.rol.name()}">
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h2 class="h5 fw-bold mb-0"><i class="bi bi-graph-up-arrow me-2 text-primary"></i>Estadísticas operativas</h2>
+            <div class="small text-secondary">Datos reales de la base de datos · actualizado <span id="stats-updated">--:--:--</span></div>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <div class="seg" role="group" aria-label="Periodo">
+                <button type="button" data-periodo="dia">Día</button>
+                <button type="button" data-periodo="semana" class="active">Semana</button>
+                <button type="button" data-periodo="mes">Mes</button>
+            </div>
+            <button type="button" id="stats-refresh" class="btn btn-outline-primary btn-sm" title="Actualizar ahora"><i class="bi bi-arrow-repeat"></i></button>
+        </div>
+    </div>
+
+    <div id="stats-error" class="alert alert-warning d-none"><i class="bi bi-exclamation-triangle me-2"></i><span></span></div>
+
+    <!-- Indicadores porcentuales -->
+    <div class="row g-3 mb-3">
+        <div class="col-6 col-xl-3" th:if="${rol != 'PILOTO'}">
+            <div class="aero-card stat-card p-3">
+                <div class="text-secondary small">Vuelos del periodo</div>
+                <div class="h4 mb-0" id="kpi-vuelos">0</div>
+                <span class="delta flat" id="kpi-vuelos-delta">sin comparación</span>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3" th:if="${rol != 'PILOTO'}">
+            <div class="aero-card stat-card p-3">
+                <div class="text-secondary small">Vuelos aprobados</div>
+                <div class="h4 mb-0" id="kpi-aprobados">0%</div>
+                <span class="delta flat" id="kpi-aprobados-delta">sin comparación</span>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="aero-card stat-card p-3">
+                <div class="text-secondary small">Licencias vigentes</div>
+                <div class="h4 mb-0" id="kpi-licencias">0%</div>
+                <span class="delta flat" id="kpi-licencias-sub">0 licencias</span>
+            </div>
+        </div>
+        <div class="col-6 col-xl-3">
+            <div class="aero-card stat-card p-3">
+                <div class="text-secondary small" th:text="${rol == 'PILOTO'} ? 'Mi aptitud para volar' : 'Tripulantes aptos'">Tripulantes aptos</div>
+                <div class="h4 mb-0" id="kpi-aptos">0%</div>
+                <span class="delta flat" id="kpi-aptos-sub">0 de 0</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-3">
+        <!-- Vuelos por periodo + comparación -->
+        <div class="col-lg-8" th:if="${rol != 'PILOTO'}">
+            <div class="aero-card h-100">
+                <div class="chart-head">
+                    <div><h2>Vuelos programados</h2><div class="sub" id="vuelos-sub">Comparación con el periodo anterior</div></div>
+                    <span class="delta flat" id="vuelos-delta">—</span>
+                </div>
+                <div class="chart-body tall">
+                    <div class="chart-canvas-wrap"><canvas id="chart-vuelos" role="img" aria-label="Vuelos programados por periodo"></canvas></div>
+                    <div class="chart-empty" id="empty-vuelos"><i class="bi bi-calendar-x"></i><strong>Sin vuelos en este periodo</strong><span class="small">Crea itinerarios o cambia el filtro.</span></div>
+                </div>
+            </div>
+        </div>
+        <!-- Estado de vuelos -->
+        <div th:classappend="${rol == 'PILOTO'} ? 'col-lg-6' : 'col-lg-4'" class="col-12">
+            <div class="aero-card h-100">
+                <div class="chart-head"><div><h2>Estado de vuelos</h2><div class="sub">Todos los vuelos registrados</div></div></div>
+                <div class="chart-body tall">
+                    <div class="chart-canvas-wrap"><canvas id="chart-estados" role="img" aria-label="Estado de los vuelos"></canvas></div>
+                    <div class="chart-empty" id="empty-estados"><i class="bi bi-airplane"></i><strong>Todavía no hay vuelos</strong></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-3">
+        <!-- Rendimiento operativo -->
+        <div class="col-lg-4" th:if="${rol != 'PILOTO'}">
+            <div class="aero-card h-100">
+                <div class="chart-head"><div><h2>Rendimiento operativo</h2><div class="sub" id="rend-sub">% de vuelos del periodo</div></div></div>
+                <div class="chart-body">
+                    <div class="chart-canvas-wrap"><canvas id="chart-rend" role="img" aria-label="Rendimiento operativo"></canvas></div>
+                    <div class="chart-empty" id="empty-rend"><i class="bi bi-speedometer2"></i><strong>Sin vuelos para medir</strong></div>
+                </div>
+            </div>
+        </div>
+        <!-- Licencias -->
+        <div th:classappend="${rol == 'PILOTO'} ? 'col-lg-6' : 'col-lg-4'" class="col-12" th:if="${rol != 'DESPACHADOR'}">
+            <div class="aero-card h-100">
+                <div class="chart-head"><div><h2>Cumplimiento de licencias</h2><div class="sub" th:text="${rol == 'PILOTO'} ? 'Mis licencias' : 'Médicas y técnicas del personal'">Licencias</div></div></div>
+                <div class="chart-body">
+                    <div class="chart-canvas-wrap"><canvas id="chart-lic" role="img" aria-label="Estado de las licencias"></canvas></div>
+                    <div class="chart-empty" id="empty-lic"><i class="bi bi-shield"></i><strong>Sin licencias registradas</strong></div>
+                </div>
+            </div>
+        </div>
+        <!-- Usuarios por rol (admin) -->
+        <div class="col-lg-4" th:if="${rol == 'ADMINISTRADOR'}">
+            <div class="aero-card h-100">
+                <div class="chart-head"><div><h2>Usuarios por perfil</h2><div class="sub">Cuentas registradas</div></div></div>
+                <div class="chart-body">
+                    <div class="chart-canvas-wrap"><canvas id="chart-roles" role="img" aria-label="Usuarios por perfil"></canvas></div>
+                    <div class="chart-empty" id="empty-roles"><i class="bi bi-people"></i><strong>Sin usuarios</strong></div>
+                </div>
+            </div>
+        </div>
+        <!-- Clima -->
+        <div class="col-lg-4" th:if="${rol == 'DESPACHADOR' or rol == 'PLANIFICADOR_RUTAS'}">
+            <div class="aero-card h-100">
+                <div class="chart-head"><div><h2>Condiciones meteorológicas</h2><div class="sub">Viento y temperatura por aeropuerto</div></div></div>
+                <div class="chart-body">
+                    <div class="chart-canvas-wrap"><canvas id="chart-clima" role="img" aria-label="Condiciones meteorológicas"></canvas></div>
+                    <div class="chart-empty" id="empty-clima"><i class="bi bi-cloud-slash"></i><strong>Sin reportes de clima</strong><span class="small">El despachador los registra en cada vuelo.</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <!-- Horas de vuelo -->
+        <div class="col-lg-8" th:if="${rol == 'GESTOR_LICENCIAS' or rol == 'PILOTO' or rol == 'ADMINISTRADOR'}">
+            <div class="aero-card h-100">
+                <div class="chart-head">
+                    <div><h2>Horas de vuelo acumuladas</h2><div class="sub" th:text="${rol == 'PILOTO'} ? 'Mis horas frente al límite legal' : 'Por tripulante frente al límite legal'">Por tripulante</div></div>
+                </div>
+                <div class="chart-body tall">
+                    <div class="chart-canvas-wrap"><canvas id="chart-horas" role="img" aria-label="Horas de vuelo acumuladas"></canvas></div>
+                    <div class="chart-empty" id="empty-horas"><i class="bi bi-stopwatch"></i><strong>Sin horas registradas</strong><span class="small">El gestor de licencias registra las horas.</span></div>
+                </div>
+            </div>
+        </div>
+        <!-- Centro de alertas -->
+        <div th:classappend="${rol == 'GESTOR_LICENCIAS' or rol == 'PILOTO' or rol == 'ADMINISTRADOR'} ? 'col-lg-4' : 'col-lg-12'" class="col-12">
+            <div class="aero-card h-100">
+                <div class="chart-head">
+                    <div><h2>Centro de alertas</h2><div class="sub">Licencias, vuelos retenidos y validaciones</div></div>
+                    <span class="count-bubble d-none" id="alert-count">0</span>
+                </div>
+                <div class="alert-feed" id="alert-feed"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Clima en tarjetas (despachador) -->
+    <div class="row g-3 mb-4" id="wx-tiles" th:if="${rol == 'DESPACHADOR'}"></div>
+</section>
+</th:block>
+</body>
+</html>

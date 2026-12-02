@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:replace="~{fragments/layout :: head('Centro meteorológico')}"></th:block>
+</head>
+<body>
+<div class="aero-shell">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <main class="aero-main">
+        <header th:replace="~{fragments/layout :: topbar}"></header>
+        <div class="aero-content">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+                <div>
+                    <h1 class="h3 fw-bold mb-1"><i class="bi bi-cloud-sun me-2 text-primary"></i>Centro meteorológico</h1>
+                    <p class="text-secondary mb-0">Última condición reportada por el despachador en cada aeropuerto.</p>
+                </div>
+                <span class="clock-pill"><i class="bi bi-shield-check me-1"></i>Límites: visibilidad ≥ <span th:text="${visMin}">5</span> km · viento ≤ <span th:text="${vientoMax}">50</span> km/h</span>
+            </div>
+
+            <div th:if="${!#lists.isEmpty(alertas)}" class="alert alert-danger d-flex gap-2 align-items-start">
+                <i class="bi bi-exclamation-octagon-fill fs-5"></i>
+                <div>
+                    <strong>Alerta meteorológica:</strong>
+                    <span th:each="a, it : ${alertas}"><span th:text="${a.codigo}">BGA</span><span th:unless="${it.last}">, </span></span>
+                    no cumple(n) las condiciones operativas. Los vuelos desde esos aeropuertos quedan retenidos.
+                </div>
+            </div>
+            <div th:if="${#lists.isEmpty(alertas)}" class="alert alert-success"><i class="bi bi-check-circle me-2"></i>Sin alertas meteorológicas activas.</div>
+
+            <div class="row g-3 mb-4">
+                <div class="col-sm-6 col-xl-4" th:each="c : ${tarjetas}">
+                    <div class="wx-card" th:classappend="${!c.hayDatos} ? 'nodata' : (${c.apto} ? '' : 'bad')">
+                        <i class="bi wx-ic" th:classappend="'bi-' + ${c.icono}"></i>
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <div class="code" th:text="${c.codigo}">BGA</div>
+                                <div class="small opacity-75" th:text="${c.ciudad}">Bucaramanga</div>
+                            </div>
+                            <span class="wx-badge" th:if="${c.hayDatos}"><i class="bi" th:classappend="${c.apto} ? 'bi-check-circle' : 'bi-x-octagon'"></i><span th:text="${c.apto} ? 'Apto' : 'No apto'">Apto</span></span>
+                        </div>
+                        <div th:if="${c.hayDatos}">
+                            <div class="temp mt-3" th:text="${c.temperatura != null} ? ${#numbers.formatDecimal(c.temperatura, 1, 0)} + '°C' : '—'">26°C</div>
+                            <div class="fw-semibold mb-3" th:text="${c.condicion}">Despejado</div>
+                            <div class="row g-2">
+                                <div class="col-6"><div class="metric"><i class="bi bi-wind me-1"></i>Viento<b th:text="${c.viento} + ' km/h'">0</b></div></div>
+                                <div class="col-6"><div class="metric"><i class="bi bi-eye me-1"></i>Visibilidad<b th:text="${c.visibilidad} + ' km'">0</b></div></div>
+                            </div>
+                            <ul class="small mt-3 mb-1 ps-3" th:if="${!#lists.isEmpty(c.motivos)}"><li th:each="m : ${c.motivos}" th:text="${m}">motivo</li></ul>
+                            <div class="small opacity-75 mt-2"><i class="bi bi-clock me-1"></i>Reportado <span th:text="${#temporals.format(c.fecha, 'dd/MM HH:mm')}">fecha</span></div>
+                        </div>
+                        <div th:unless="${c.hayDatos}" class="mt-4 py-3"><i class="bi bi-cloud-slash me-1"></i>Aún no hay reportes para este aeropuerto.</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="aero-card">
+                <div class="chart-head"><div><h2>Reportes recientes</h2><div class="sub">Últimos 10 registros del despachador</div></div></div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light"><tr><th>Fecha</th><th>Aeropuerto</th><th>Condición</th><th>Temp.</th><th>Viento</th><th>Visibilidad</th><th>Resultado</th></tr></thead>
+                        <tbody>
+                            <tr th:each="r : ${recientes}">
+                                <td class="small text-nowrap" th:text="${#temporals.format(r.fechaReporte, 'dd/MM HH:mm')}">fecha</td>
+                                <td class="fw-semibold" th:text="${r.aeropuerto.codigo}">BGA</td>
+                                <td th:text="${r.condicion}">cond</td>
+                                <td th:text="${r.temperaturaC != null} ? ${r.temperaturaC} + ' °C' : '—'">—</td>
+                                <td th:text="${r.vientoKmh} + ' km/h'">0</td>
+                                <td th:text="${r.visibilidadKm} + ' km'">0</td>
+                                <td><span class="badge" th:classappend="${r.apto} ? 'text-bg-success' : 'text-bg-danger'" th:text="${r.apto} ? 'Apto' : 'No apto'">Apto</span></td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(recientes)}"><td colspan="7" class="text-center text-secondary py-4">Todavía no se han registrado reportes.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

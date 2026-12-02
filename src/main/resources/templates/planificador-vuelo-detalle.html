@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:replace="~{fragments/layout :: head('Tripulación del vuelo')}"></th:block>
+</head>
+<body>
+<div class="aero-shell">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+
+    <main class="aero-main">
+        <header th:replace="~{fragments/layout :: topbar}"></header>
+
+        <div class="aero-content">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+                <div>
+                    <h1 class="h3 fw-bold mb-1">
+                        Vuelo <span th:text="${vuelo.codigo}">AC123</span>
+                        <span class="badge fs-6 align-middle"
+                              th:classappend="${vuelo.estado.name() == 'APROBADO'} ? 'text-bg-success' :
+                                              (${vuelo.estado.name() == 'CANCELADO'} ? 'text-bg-secondary' :
+                                              (${vuelo.estado.name() == 'BLOQUEADO_CLIMA'} ? 'text-bg-danger' :
+                                              (${vuelo.estado.name() == 'EN_VALIDACION'} ? 'text-bg-warning' : 'text-bg-primary')))"
+                              th:text="${vuelo.estado.name().replace('_', ' ')}">PROGRAMADO</span>
+                    </h1>
+                    <p class="text-secondary mb-0">
+                        <span th:text="${vuelo.vuelo.origen.codigo + ' · ' + vuelo.vuelo.origen.ciudad}">BGA</span>
+                        <i class="bi bi-arrow-right mx-1"></i>
+                        <span th:text="${vuelo.vuelo.destino.codigo + ' · ' + vuelo.vuelo.destino.ciudad}">BOG</span>
+                    </p>
+                </div>
+                <a th:href="@{/planificador/vuelos}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-2"></i>Volver a vuelos</a>
+            </div>
+
+            <div class="aero-card p-3 mb-4">
+                <div class="row g-3 small">
+                    <div class="col-md-6">
+                        <div class="text-secondary">Salida</div>
+                        <div class="fw-semibold"><span th:text="${#temporals.format(vuelo.salidaUtc, 'dd/MM/yyyy HH:mm')}">UTC</span> UTC
+                            · <span th:text="${#temporals.format(vuelo.salidaLocal, 'dd/MM/yyyy HH:mm')}">local</span>
+                            local <span th:text="'(' + ${vuelo.offsetOrigen} + ')'">(UTC-05:00)</span></div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="text-secondary">Llegada</div>
+                        <div class="fw-semibold"><span th:text="${#temporals.format(vuelo.llegadaUtc, 'dd/MM/yyyy HH:mm')}">UTC</span> UTC
+                            · <span th:text="${#temporals.format(vuelo.llegadaLocal, 'dd/MM/yyyy HH:mm')}">local</span>
+                            local <span th:text="'(' + ${vuelo.offsetDestino} + ')'">(UTC-05:00)</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <div th:if="${ok}" class="alert alert-success d-flex align-items-center" role="alert">
+                <i class="bi bi-check-circle-fill me-2"></i><span th:text="${ok}"></span>
+            </div>
+            <div th:if="${error}" class="alert alert-danger d-flex align-items-start" role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-2 mt-1"></i><span th:text="${error}"></span>
+            </div>
+            <!-- Siguiente paso del flujo -->
+            <div class="aero-card p-3 mb-4">
+                <h2 class="h6 fw-bold mb-2"><i class="bi bi-signpost-split me-2"></i>Siguiente paso</h2>
+                <th:block th:switch="${vuelo.estado.name()}">
+                    <div th:case="'PROGRAMADO'">
+                        <div th:if="${checkin != null and !checkin.aprobado}" class="alert alert-warning">
+                            <div class="fw-semibold"><i class="bi bi-x-circle me-2"></i>El despachador rechazó el check-in anterior.</div>
+                            <div class="small" th:text="${checkin.observaciones}">Motivo</div>
+                        </div>
+                        <div th:if="${#lists.isEmpty(faltantes)}">
+                            <p class="mb-2">La tripulación está completa. Envía el vuelo a validación para que el despachador registre el clima y apruebe el check-in.</p>
+                            <form th:action="@{/planificador/vuelos/{id}/validacion(id=${vuelo.id})}" method="post" class="m-0">
+                                <button type="submit" class="btn btn-primary"><i class="bi bi-send-check me-2"></i>Enviar a validación</button>
+                            </form>
+                        </div>
+                        <div th:unless="${#lists.isEmpty(faltantes)}">
+                            <p class="mb-1">Completa la tripulación para poder enviar el vuelo a validación:</p>
+                            <ul class="mb-0 ps-3"><li th:each="f : ${faltantes}" th:text="${f}">falta</li></ul>
+                        </div>
+                    </div>
+                    <p th:case="'EN_VALIDACION'" class="mb-0">El vuelo está <strong>en validación</strong>: esperando el reporte de clima y el check-in del despachador. Si cambias la tripulación y queda incompleta, volverá a PROGRAMADO.</p>
+                    <p th:case="'BLOQUEADO_CLIMA'" class="mb-0 text-danger">El vuelo está <strong>bloqueado por clima</strong>. El despachador lo liberará cuando el clima sea apto.</p>
+                    <p th:case="'APROBADO'" class="mb-0 text-success"><i class="bi bi-check-circle me-1"></i>Vuelo <strong>aprobado</strong>: la tripulación ya fue notificada.</p>
+                    <p th:case="*" class="mb-0 text-secondary">Vuelo cancelado.</p>
+                </th:block>
+            </div>
+
+            <div th:unless="${vuelo.editable}" class="alert alert-secondary">
+                Este vuelo está <strong th:text="${vuelo.estado.name().toLowerCase()}">aprobado</strong>: la tripulación es de solo lectura.
+            </div>
+
+            <div class="row g-4">
+                <!-- Requerimientos -->
+                <div class="col-xl-5">
+                    <div class="aero-card">
+                        <div class="p-3 border-bottom"><h2 class="h6 fw-bold mb-0"><i class="bi bi-list-check me-2"></i>Requerimientos de tripulación</h2></div>
+                        <div class="table-responsive">
+                            <table class="table align-middle mb-0">
+                                <thead class="table-light"><tr><th>Cargo</th><th>Requeridos</th><th>Asignados</th><th></th></tr></thead>
+                                <tbody>
+                                    <tr th:each="r : ${requerimientos}">
+                                        <td th:text="${r.cargo.name().replace('_', ' ')}">CAPITAN</td>
+                                        <td th:text="${r.cantidad}">1</td>
+                                        <td>
+                                            <span class="badge" th:classappend="${r.completo} ? 'text-bg-success' : 'text-bg-warning'"
+                                                  th:text="${r.asignados + ' / ' + r.cantidad}">0 / 1</span>
+                                        </td>
+                                        <td class="text-end">
+                                            <form th:if="${vuelo.editable}"
+                                                  th:action="@{/planificador/vuelos/{id}/requerimientos/{rid}/eliminar(id=${vuelo.id},rid=${r.id})}"
+                                                  method="post" class="m-0">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger"
+                                                        onclick="return confirm('¿Eliminar este requerimiento?')"><i class="bi bi-trash"></i></button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(requerimientos)}">
+                                        <td colspan="4" class="text-center text-secondary py-3">Aún no hay requerimientos.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="p-3 border-top" th:if="${vuelo.editable}">
+                            <form th:action="@{/planificador/vuelos/{id}/requerimientos(id=${vuelo.id})}" method="post"
+                                  class="row g-2 needs-validation" novalidate>
+                                <div class="col-sm-6">
+                                    <select name="cargo" class="form-select" required>
+                                        <option value="">Cargo…</option>
+                                        <option th:each="c : ${cargos}" th:value="${c}" th:text="${c.name().replace('_', ' ')}">CAPITAN</option>
+                                    </select>
+                                    <div class="invalid-feedback">Selecciona el cargo.</div>
+                                </div>
+                                <div class="col-sm-3">
+                                    <input type="number" name="cantidad" class="form-control" min="1" max="20" value="1" required>
+                                    <div class="invalid-feedback">1 a 20.</div>
+                                </div>
+                                <div class="col-sm-3 d-grid">
+                                    <button type="submit" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Agregar</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tripulación asignada -->
+                <div class="col-xl-7">
+                    <div class="aero-card">
+                        <div class="p-3 border-bottom"><h2 class="h6 fw-bold mb-0"><i class="bi bi-people me-2"></i>Tripulación asignada</h2></div>
+                        <div class="table-responsive">
+                            <table class="table align-middle mb-0">
+                                <thead class="table-light"><tr><th>Tripulante</th><th>Cargo</th><th>Asignado</th><th></th></tr></thead>
+                                <tbody>
+                                    <tr th:each="a : ${asignaciones}">
+                                        <td>
+                                            <div class="fw-semibold" th:text="${a.tripulante.nombre}">Nombre</div>
+                                            <div class="small text-secondary" th:text="${a.tripulante.email}">correo</div>
+                                        </td>
+                                        <td th:text="${a.cargo.name().replace('_', ' ')}">CAPITAN</td>
+                                        <td class="small text-secondary text-nowrap" th:text="${#temporals.format(a.fechaAsignacion, 'dd/MM/yyyy HH:mm')}">fecha</td>
+                                        <td class="text-end">
+                                            <form th:if="${vuelo.editable}"
+                                                  th:action="@{/planificador/vuelos/{id}/asignaciones/{aid}/quitar(id=${vuelo.id},aid=${a.id})}"
+                                                  method="post" class="m-0">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger"
+                                                        onclick="return confirm('¿Quitar a este tripulante del vuelo?')"><i class="bi bi-person-dash"></i></button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(asignaciones)}">
+                                        <td colspan="4" class="text-center text-secondary py-3">Nadie asignado todavía.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="p-3 border-top" th:if="${vuelo.editable}">
+                            <div th:if="${#lists.isEmpty(requerimientos)}" class="text-secondary small">
+                                Define primero los requerimientos de tripulación para poder asignar.
+                            </div>
+                            <form th:unless="${#lists.isEmpty(requerimientos)}"
+                                  th:action="@{/planificador/vuelos/{id}/asignaciones(id=${vuelo.id})}" method="post"
+                                  class="row g-2 needs-validation" novalidate>
+                                <div class="col-md-5">
+                                    <select name="tripulanteId" class="form-select" required>
+                                        <option value="">Tripulante…</option>
+                                        <option th:each="p : ${pilotos}" th:value="${p.id}" th:text="${p.nombre + ' (' + p.email + ')'}">Piloto</option>
+                                    </select>
+                                    <div class="invalid-feedback">Selecciona el tripulante.</div>
+                                </div>
+                                <div class="col-md-4">
+                                    <select name="cargo" class="form-select" required>
+                                        <option value="">Cargo…</option>
+                                        <option th:each="r : ${requerimientos}" th:value="${r.cargo}" th:disabled="${r.completo}"
+                                                th:text="${r.cargo.name().replace('_', ' ') + (r.completo ? ' (completo)' : ' (faltan ' + r.faltan + ')')}">CAPITAN</option>
+                                    </select>
+                                    <div class="invalid-feedback">Selecciona el cargo.</div>
+                                </div>
+                                <div class="col-md-3 d-grid">
+                                    <button type="submit" class="btn btn-primary"><i class="bi bi-person-plus me-1"></i>Asignar</button>
+                                </div>
+                            </form>
+                            <div class="form-text mt-2">Se validan licencias vigentes, horas de vuelo y solapes con otros vuelos. Al asignar se notifica al tripulante por el panel y por correo.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

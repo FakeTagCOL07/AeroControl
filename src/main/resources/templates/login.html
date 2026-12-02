@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:replace="~{fragments/layout :: head('Iniciar sesión')}"></th:block>
+</head>
+<body>
+<div class="login-wrap">
+
+    <section class="login-hero d-none d-lg-flex">
+        <span class="cloud c1"></span><span class="cloud c2"></span><span class="cloud c3"></span>
+        <i class="bi bi-airplane-fill flying-plane"></i>
+        <div>
+            <div class="aero-brand fs-3 px-0"><i class="bi bi-airplane-engines"></i><span>AeroControl<small>Aero-operaciones</small></span></div>
+            <h1 class="display-6 fw-bold mt-4">Ningún vuelo despega sin tripulación autorizada.</h1>
+            <p class="lead opacity-75">Turnos, itinerarios y control normativo del personal aeronáutico en un solo panel.</p>
+            <div class="mt-4">
+                <div class="feature-chip"><i class="bi bi-shield-check"></i>Licencias y horas de vuelo verificadas</div>
+                <div class="feature-chip"><i class="bi bi-cloud-sun"></i>Clima y visto bueno operativo antes del despegue</div>
+                <div class="feature-chip"><i class="bi bi-envelope-check"></i>Notificaciones automáticas al piloto</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="login-form-side">
+        <div class="login-card">
+            <div class="mb-4">
+                <h2 class="fw-bold mb-1">Iniciar sesión</h2>
+                <p class="text-secondary mb-0">Sistema de Gestión de Aero-Operaciones</p>
+            </div>
+
+            <div th:if="${error}" class="alert alert-danger d-flex align-items-center" role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i><span th:text="${error}"></span>
+            </div>
+            <div th:if="${param.logout}" class="alert alert-success d-flex align-items-center" role="alert">
+                <i class="bi bi-check-circle-fill me-2"></i>Sesión cerrada correctamente.
+            </div>
+            <div th:if="${param.registrado}" class="alert alert-success d-flex align-items-start" role="alert">
+                <i class="bi bi-hourglass-split me-2 mt-1"></i><span><strong>Solicitud enviada.</strong> Un administrador revisará tu cuenta; podrás ingresar cuando sea aprobada.</span>
+            </div>
+            <div th:if="${param.restablecido}" class="alert alert-success d-flex align-items-center" role="alert">
+                <i class="bi bi-check-circle-fill me-2"></i>Contraseña actualizada. Ya puedes iniciar sesión.
+            </div>
+            <div th:if="${aviso}" class="alert alert-warning d-flex align-items-center" role="alert">
+                <i class="bi bi-hourglass-split me-2"></i><span th:text="${aviso}"></span>
+            </div>
+            <div th:if="${param.desactivado}" class="alert alert-warning d-flex align-items-center" role="alert">
+                <i class="bi bi-person-lock me-2"></i>Tu sesión se cerró porque la cuenta fue desactivada.
+            </div>
+
+            <form th:action="@{/login}" method="post" class="needs-validation" novalidate>
+                <div class="mb-3">
+                    <label for="correo" class="form-label fw-semibold">Correo electrónico</label>
+                    <div class="input-group has-validation">
+                        <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                        <input type="email" class="form-control" id="correo" name="correo" th:value="${correo}"
+                               required maxlength="150" autocomplete="username" placeholder="usuario@aerocontrol.com">
+                        <div class="invalid-feedback">Ingresa un correo válido.</div>
+                    </div>
+                </div>
+
+                <div class="mb-2">
+                    <label for="password" class="form-label fw-semibold">Contraseña</label>
+                    <div class="input-group has-validation">
+                        <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                        <input type="password" class="form-control" id="password" name="password"
+                               required maxlength="100" autocomplete="current-password" placeholder="••••••••">
+                        <button class="btn btn-outline-secondary" type="button" data-toggle-password="#password" aria-label="Mostrar contraseña">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                        <div class="invalid-feedback">Ingresa tu contraseña.</div>
+                    </div>
+                </div>
+
+                <div class="text-end mb-3"><a th:href="@{/recuperar}" class="small fw-semibold text-decoration-none">¿Olvidaste tu contraseña?</a></div>
+
+                <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
+                    <i class="bi bi-box-arrow-in-right me-2"></i>Ingresar
+                </button>
+            </form>
+            <div class="text-center mt-3 small">
+                ¿No tienes cuenta? <a th:href="@{/registro}" class="fw-bold text-decoration-none">Solicitar cuenta</a>
+                · <a th:href="@{/}" class="text-decoration-none">Volver al inicio</a>
+            </div>
+
+            <div class="demo-box">
+                <div class="small fw-bold mb-1"><i class="bi bi-magic me-1"></i>Cuentas de demostración</div>
+                <div class="small text-secondary mb-2">Selecciona un perfil para completar el correo. La contraseña es la configurada al inicializar el entorno.</div>
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="button" class="demo-chip" data-demo="admin">Administrador</button>
+                    <button type="button" class="demo-chip" data-demo="planificador">Planificador</button>
+                    <button type="button" class="demo-chip" data-demo="licencias">Licencias</button>
+                    <button type="button" class="demo-chip" data-demo="despachador">Despachador</button>
+                    <button type="button" class="demo-chip" data-demo="piloto">Piloto</button>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

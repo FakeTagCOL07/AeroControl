@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:replace="~{fragments/layout :: head('Nueva contraseña')}"></th:block>
+</head>
+<body>
+<div class="login-wrap">
+    <section class="login-hero d-none d-lg-flex">
+        <span class="cloud c1"></span><span class="cloud c2"></span><span class="cloud c3"></span>
+        <i class="bi bi-airplane-fill flying-plane"></i>
+        <div>
+            <a th:href="@{/}" class="aero-brand fs-3 px-0 text-decoration-none text-white"><i class="bi bi-airplane-engines"></i><span>AeroControl<small>Aero-operaciones</small></span></a>
+            <h1 class="display-6 fw-bold mt-4">Elige una contraseña segura.</h1>
+            <p class="lead opacity-75">Se guarda cifrada con BCrypt; nadie, ni el administrador, puede verla.</p>
+        </div>
+    </section>
+    <section class="login-form-side">
+        <div class="login-card">
+            <div class="mb-4">
+                <h2 class="fw-bold mb-1">Nueva contraseña</h2>
+                <p class="text-secondary mb-0">Mínimo 8 caracteres, con al menos una letra y un número.</p>
+            </div>
+            <div th:if="${error}" class="alert alert-danger" role="alert"><i class="bi bi-exclamation-triangle-fill me-2"></i><span th:text="${error}"></span></div>
+            <div th:unless="${tokenValido}" class="alert alert-warning" role="alert">
+                El enlace no es válido o ya venció. <a th:href="@{/recuperar}" class="fw-bold">Solicita uno nuevo</a>.
+            </div>
+            <form th:if="${tokenValido}" th:action="@{/restablecer}" method="post">
+                <input type="hidden" name="token" th:value="${token}">
+                <div class="mb-3">
+                    <label for="password" class="form-label fw-semibold">Nueva contraseña</label>
+                    <input type="password" class="form-control" id="password" name="password" required minlength="8" maxlength="60" autocomplete="new-password">
+                </div>
+                <div class="mb-4">
+                    <label for="confirmacion" class="form-label fw-semibold">Confirmar contraseña</label>
+                    <input type="password" class="form-control" id="confirmacion" name="confirmacion" required minlength="8" maxlength="60" autocomplete="new-password">
+                </div>
+                <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold"><i class="bi bi-key me-2"></i>Guardar contraseña</button>
+            </form>
+        </div>
+    </section>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:replace="~{fragments/layout :: head('Vuelo')}"></th:block>
+</head>
+<body>
+<div class="aero-shell">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+
+    <main class="aero-main">
+        <header th:replace="~{fragments/layout :: topbar}"></header>
+
+        <div class="aero-content">
+            <div class="mb-4">
+                <h1 class="h3 fw-bold mb-1" th:text="${vueloId == null} ? 'Nuevo vuelo' : 'Editar vuelo'">Nuevo vuelo</h1>
+                <p class="text-secondary mb-0">Salida en hora local del aeropuerto de origen; llegada en hora local del aeropuerto de destino.</p>
+            </div>
+
+            <div class="aero-card p-4" style="max-width: 820px">
+                <form th:action="${vueloId == null} ? @{/planificador/vuelos} : @{/planificador/vuelos/{id}/editar(id=${vueloId})}"
+                      th:object="${vueloForm}" method="post" class="needs-validation" novalidate>
+
+                    <div class="alert alert-danger" th:if="${#fields.hasGlobalErrors()}">
+                        <div th:each="e : ${#fields.globalErrors()}" th:text="${e}">Error</div>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label for="codigo" class="form-label fw-semibold">Código de vuelo</label>
+                            <input type="text" id="codigo" th:field="*{codigo}" class="form-control text-uppercase" th:errorclass="is-invalid"
+                                   required minlength="3" maxlength="15" pattern="[A-Za-z0-9\-]{3,15}" autocomplete="off" placeholder="AC1234">
+                            <div class="invalid-feedback" th:unless="${#fields.hasErrors('codigo')}">3 a 15 caracteres: letras, números o guion.</div>
+                            <div class="invalid-feedback" th:if="${#fields.hasErrors('codigo')}" th:errors="*{codigo}">Error</div>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mt-1">
+                        <div class="col-md-6">
+                            <label for="origenId" class="form-label fw-semibold">Origen</label>
+                            <select id="origenId" th:field="*{origenId}" class="form-select" th:errorclass="is-invalid" required>
+                                <option value="">Selecciona…</option>
+                                <option th:each="a : ${aeropuertos}" th:value="${a.id}" th:attr="data-zona=${a.zonaHoraria}"
+                                        th:text="${a.codigo + ' · ' + a.ciudad}">BGA · Bucaramanga</option>
+                            </select>
+                            <div class="invalid-feedback" th:unless="${#fields.hasErrors('origenId')}">Selecciona el origen.</div>
+                            <div class="invalid-feedback" th:if="${#fields.hasErrors('origenId')}" th:errors="*{origenId}">Error</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="destinoId" class="form-label fw-semibold">Destino</label>
+                            <select id="destinoId" th:field="*{destinoId}" class="form-select" th:errorclass="is-invalid" required>
+                                <option value="">Selecciona…</option>
+                                <option th:each="a : ${aeropuertos}" th:value="${a.id}" th:attr="data-zona=${a.zonaHoraria}"
+                                        th:text="${a.codigo + ' · ' + a.ciudad}">BOG · Bogota</option>
+                            </select>
+                            <div class="invalid-feedback" th:unless="${#fields.hasErrors('destinoId')}">Selecciona el destino.</div>
+                            <div class="invalid-feedback" th:if="${#fields.hasErrors('destinoId')}" th:errors="*{destinoId}">Error</div>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mt-1">
+                        <div class="col-md-6">
+                            <label for="salidaLocal" class="form-label fw-semibold">Salida (hora local del origen)</label>
+                            <input type="datetime-local" id="salidaLocal" th:field="*{salidaLocal}" class="form-control" th:errorclass="is-invalid" required>
+                            <div class="form-text">Zona: <span id="zonaOrigen">—</span></div>
+                            <div class="invalid-feedback" th:unless="${#fields.hasErrors('salidaLocal')}">Ingresa la salida.</div>
+                            <div class="invalid-feedback" th:if="${#fields.hasErrors('salidaLocal')}" th:errors="*{salidaLocal}">Error</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="llegadaLocal" class="form-label fw-semibold">Llegada (hora local del destino)</label>
+                            <input type="datetime-local" id="llegadaLocal" th:field="*{llegadaLocal}" class="form-control" th:errorclass="is-invalid" required>
+                            <div class="form-text">Zona: <span id="zonaDestino">—</span></div>
+                            <div class="invalid-feedback" th:unless="${#fields.hasErrors('llegadaLocal')}">Ingresa la llegada.</div>
+                            <div class="invalid-feedback" th:if="${#fields.hasErrors('llegadaLocal')}" th:errors="*{llegadaLocal}">Error</div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2 mt-4">
+                        <button type="submit" class="btn btn-primary"><i class="bi bi-save me-2"></i>Guardar</button>
+                        <a th:href="@{/planificador/vuelos}" class="btn btn-outline-secondary">Volver</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </main>
+</div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script>
+    // Muestra la zona horaria del aeropuerto elegido junto a cada campo de hora
+    (function () {
+        function zona(selectId, spanId) {
+            var sel = document.getElementById(selectId);
+            var out = document.getElementById(spanId);
+            function pintar() {
+                var opt = sel.options[sel.selectedIndex];
+                out.textContent = opt && opt.dataset.zona ? opt.dataset.zona : '—';
+            }
+            sel.addEventListener('change', pintar);
+            pintar();
+        }
+        zona('origenId', 'zonaOrigen');
+        zona('destinoId', 'zonaDestino');
+    })();
+</script>
+</body>
+</html>
