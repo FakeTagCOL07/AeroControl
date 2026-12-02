@@ -69,10 +69,25 @@
     });
   });
 
-  // Accesos de demostración: solo completa el correo; la contraseña se define en el entorno.
+    // Accesos de demostración: completa correo y contraseña
   document.querySelectorAll('[data-demo]').forEach(function (chip) {
     chip.addEventListener('click', function () {
-      document.getElementById('correo').value = chip.dataset.demo + '@aerocontrol.com';
+      const correo = document.getElementById('correo');
+      const password = document.getElementById('password');
+
+      if (correo) {
+        correo.value = chip.dataset.demo + '@aerocontrol.com';
+        correo.dispatchEvent(new Event('input', { bubbles: true }));
+        correo.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+
+      if (password) {
+        password.value = 'Aero2026*';
+        password.type = 'text';
+        password.dispatchEvent(new Event('input', { bubbles: true }));
+        password.dispatchEvent(new Event('change', { bubbles: true }));
+        password.focus();
+      }
     });
   });
 })();
